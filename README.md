@@ -96,9 +96,6 @@ To use these scripts with your own data, ensure your Excel workbook has separate
 
 * n.c: Total patients in the SOC arm
 
-Author
-Joseph Y. Bena Nnang
-Faculty of Medicine and Biomedical Sciences, University of Yaounde I, Yaounde, Cameroon.
-Contact: benaivan7@gmail.com
+
 
 ```R
