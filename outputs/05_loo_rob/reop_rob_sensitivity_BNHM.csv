@@ -1,3 +1,3 @@
 scenario,label,k,OR,lo,hi,key_probability,bf10_savage_dickey,bf10_resolved
-exclude_high,Excluding trials at high risk of bias,8,0.372317978794892,0.2465087203263181,0.5585495954637737,0.9995,333.9937803076205,FALSE
+exclude_high,Excluding trials at high risk of bias,9,0.36932329749624127,0.25509179798378395,0.5310656546218637,0.9999375,6871.94198171392,FALSE
 low_only,Restricted to trials at low risk of bias,7,0.37321470136573837,0.23732462951126346,0.5801446358917985,0.997625,120.6322481327799,FALSE

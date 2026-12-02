@@ -1,6 +1,6 @@
 --- HEADER ---
 Outcome: Serious adverse events
-Generated: 2026-12-02 00:02:08 WAT
+Generated: 2026-12-02 16:42:04 WAT
 Seed: 20261201
 Primary model: binomial-normal hierarchical, brms/Stan
 Primary prior on mu: Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates.
@@ -22,7 +22,7 @@ tau2 REML/DL/PM: 0.0000 / 0.0094 / 0.0116
 --- BAYESIAN PRIMARY ---
 OR 0.902 (95% CrI 0.670 to 1.230)
 tau (median) = 0.197
-Posterior predictive interval for a new trial: 0.473 to 1.741
+Posterior predictive interval for a new trial: 0.475 to 1.698
 
 --- POSTERIOR PROBABILITIES ---
 P(OR<1) = 0.7711
@@ -31,19 +31,19 @@ P(OR>1.25) = 0.0211
 P(ROPE 0.90-1.11) = 0.4281
 
 --- BAYES FACTORS ---
-BF10 reported = 0.099 (bridge sampling)
-BF10 (bridge sampling) = 0.099; percentage error alt 1%, null 1%
+BF10 reported = 0.098 (bridge sampling)
+BF10 (bridge sampling) = 0.098; percentage error alt 1%, null 1%
 BF10 (Savage-Dickey, logspline) = 0.095
 prior density at null = 0.19947
 posterior density at null = 2.10497
 
 --- BF ROBUSTNESS CURVE ---
-prior SD 0.25 -> BF10 0.614 (bridge_sampling)
-prior SD 0.5 -> BF10 0.368 (bridge_sampling)
-prior SD 0.75 -> BF10 0.253 (bridge_sampling)
-prior SD 1 -> BF10 0.193 (bridge_sampling)
-prior SD 1.5 -> BF10 0.130 (bridge_sampling)
-prior SD 2 -> BF10 0.098 (bridge_sampling)
+prior SD 0.25 -> BF10 0.608 (bridge_sampling)
+prior SD 0.5 -> BF10 0.361 (bridge_sampling)
+prior SD 0.75 -> BF10 0.254 (bridge_sampling)
+prior SD 1 -> BF10 0.189 (bridge_sampling)
+prior SD 1.5 -> BF10 0.129 (bridge_sampling)
+prior SD 2 -> BF10 0.097 (bridge_sampling)
 
 --- PRIOR SENSITIVITY ---
 vague | N(0.00, 2.00^2) | tau turner | OR 0.902 (0.670 to 1.230)  [PRIMARY]

@@ -13,15 +13,15 @@ time zone: Africa/Douala
 tzcode source: internal
 
 attached base packages:
-[1] stats     graphics  grDevices utils     datasets  methods   base     
+[1] grid      stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
- [1] rstudioapi_0.18.0    knitr_1.51           digest_0.6.39        bridgesampling_1.2-1 logspline_2.1.22    
- [6] posterior_1.7.0      rstan_2.32.7         StanHeaders_2.32.10  brms_2.23.0          Rcpp_1.1.2          
-[11] metafor_5.0-1        numDeriv_2016.8-1.1  metadat_1.6-0        Matrix_1.7-1         meta_8.5-0          
-[16] metabook_0.2-0       readxl_1.4.5         lubridate_1.9.5      forcats_1.0.1        stringr_1.6.0       
-[21] dplyr_1.2.1          purrr_1.2.2          readr_2.2.0          tidyr_1.3.2          tibble_3.3.1        
-[26] ggplot2_4.0.3        tidyverse_2.0.0     
+ [1] patchwork_1.3.2      scales_1.4.0         rstudioapi_0.18.0    knitr_1.51           digest_0.6.39       
+ [6] bridgesampling_1.2-1 logspline_2.1.22     posterior_1.7.0      rstan_2.32.7         StanHeaders_2.32.10 
+[11] brms_2.23.0          Rcpp_1.1.2           metafor_5.0-1        numDeriv_2016.8-1.1  metadat_1.6-0       
+[16] Matrix_1.7-1         meta_8.5-0           metabook_0.2-0       readxl_1.4.5         lubridate_1.9.5     
+[21] forcats_1.0.1        stringr_1.6.0        dplyr_1.2.1          purrr_1.2.2          readr_2.2.0         
+[26] tidyr_1.3.2          tibble_3.3.1         ggplot2_4.0.3        tidyverse_2.0.0     
 
 loaded via a namespace (and not attached):
  [1] Rdpack_2.6.6          gridExtra_2.3         inline_0.3.21         rlang_1.3.0          
@@ -39,12 +39,11 @@ loaded via a namespace (and not attached):
 [49] RcppParallel_5.1.11-2 xml2_1.6.0            pillar_1.11.1         tensorA_0.36.2.1     
 [53] checkmate_2.3.4       stats4_4.4.2          reformulas_0.4.4      distributional_0.7.0 
 [57] generics_0.1.4        vroom_1.7.1           mathjaxr_2.0-0        hms_1.1.4            
-[61] rstantools_2.6.0      scales_1.4.0          minqa_1.2.8           glue_1.8.1           
-[65] tools_4.4.2           lme4_2.0-6            mvtnorm_1.3-7         grid_4.4.2           
-[69] rbibutils_2.4.1       QuickJSR_1.9.2        colorspace_2.1-2      nlme_3.1-166         
-[73] cli_3.6.6             textshaping_1.0.0     Brobdingnag_1.2-9     V8_8.2.0             
-[77] gtable_0.3.6          farver_2.1.2          htmltools_0.5.9       lifecycle_1.0.5      
-[81] bit64_4.8.4           MASS_7.3-61          
+[61] rstantools_2.6.0      minqa_1.2.8           glue_1.8.1            tools_4.4.2          
+[65] lme4_2.0-6            mvtnorm_1.3-7         rbibutils_2.4.1       QuickJSR_1.9.2       
+[69] colorspace_2.1-2      nlme_3.1-166          cli_3.6.6             textshaping_1.0.0    
+[73] Brobdingnag_1.2-9     V8_8.2.0              gtable_0.3.6          farver_2.1.2         
+[77] htmltools_0.5.9       lifecycle_1.0.5       bit64_4.8.4           MASS_7.3-61          
 
 --- CONFIGURATION ---
 primary prior: vague

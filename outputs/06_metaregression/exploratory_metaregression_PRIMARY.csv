@@ -1,7 +1,8 @@
 moderator,label,term,k,tau_prior,primary,ROR,lo,hi,P(ROR<1),detail
-definition_class,Recurrence definition class,symptomatic / adjudicated vs composite / intervention-based,11,turner,TRUE,0.45715218501677035,0.17556884774534792,1.217934319591128,0.9465,reference category: composite / intervention-based | trials per level: composite / intervention-based (k=8); symptomatic / adjudicated (k=3)
-Context,Treatment context,Mixed vs Adjunctive,11,turner,TRUE,1.2851542655999717,0.6057987136024149,2.7168928847787037,0.2448125,reference category: Adjunctive | trials per level: Adjunctive (k=7); Mixed (k=4)
-Subgroup,Embolic agent class,Liquid vs Particulate,11,turner,TRUE,0.6419687869209673,0.28536614264026966,1.533389120748479,0.853625,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=8)
-follow_up,Follow-up window (months),3 vs 6,10,turner,TRUE,0.8263967912220102,0.3786168060336641,1.7231332441878258,0.7049375,reference category: 6 | trials per level: 6 (k=4); 3 (k=6)
-thickness_mm,Baseline haematoma thickness,per 1 mm,10,turner,TRUE,1.0485964799466272,0.7876177125916335,1.3729494274520497,0.3549375,"continuous, mean-centred; ROR per 1 mm | k=10"
-anticoag_pct,Anticoagulation prevalence,per 1 percentage points,10,turner,TRUE,1.0004133969904019,0.9708454212308308,1.031889033021535,0.4865,"continuous, mean-centred; ROR per 1 percentage points | k=10"
+definition_class,Recurrence definition class,symptomatic / adjudicated vs composite / intervention-based,13,turner,TRUE,0.4238119910043481,0.17015766458635098,1.0634364677228565,0.9675,reference category: composite / intervention-based | trials per level: composite / intervention-based (k=10); symptomatic / adjudicated (k=3)
+Context,Treatment context,Mixed vs Adjunctive,13,turner,TRUE,1.1014473881687097,0.5658015430286626,2.1471966136298537,0.3824375,reference category: Adjunctive | trials per level: Adjunctive (k=9); Mixed (k=4)
+Subgroup,Embolic agent class,Liquid vs Particulate,13,turner,TRUE,0.644567295853683,0.30388707749001775,1.3575919894302986,0.882125,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1)
+Subgroup,Embolic agent class,Mixed vs Particulate,13,turner,TRUE,1.1611419333640425,0.37447903905449137,3.561993504976676,0.39875,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1)
+follow_up,Follow-up window (months),3 vs 6,12,turner,TRUE,0.9459209670291757,0.48290555648972483,1.790814794012107,0.5709375,reference category: 6 | trials per level: 6 (k=4); 3 (k=8)
+thickness_mm,Baseline haematoma thickness,per 1 mm,11,turner,TRUE,1.0328033060850697,0.9381245547426187,1.1473371833984485,0.2265,"continuous, mean-centred; ROR per 1 mm | k=11"
+anticoag_pct,Anticoagulation prevalence,per 1 percentage points,12,turner,TRUE,1.0010390177849686,0.9767324934347699,1.028074515307355,0.4611875,"continuous, mean-centred; ROR per 1 percentage points | k=12"

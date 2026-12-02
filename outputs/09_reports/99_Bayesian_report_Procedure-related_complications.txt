@@ -16,6 +16,8 @@ Trials reporting both arms:
  - Tavakkoli et al. 2025 (Preprint)
  - EMPROTECT (Shotar et al. 2025)
  - Lam et al. 2023
+ - OTEMACS (Ng et al. 2026)
+ - G-MEMBRANE (Goelz et al. 2026)
 Trials reporting the MMAE arm only: 
  - EMBOLISE (Davies et al. 2024)
  - MEMBRANE (Kellner et al. 2026)
