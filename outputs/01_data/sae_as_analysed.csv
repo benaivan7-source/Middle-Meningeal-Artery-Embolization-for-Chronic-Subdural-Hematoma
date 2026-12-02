@@ -1,0 +1,7 @@
+author,event.e,n.e,event.c,n.c,follow_up,Subgroup,anticoag_pct,thickness_mm,definition_class,rob,registry_only,study
+EMBOLISE (Davies et al. 2024),67,197,71,203,6,Liquid,38.5,21.5,composite / intervention-based,Low,FALSE,EMBOLISE (Davies et al. 2024)
+EMMA-CAN (Shankar et al. 2026),8,93,5,93,3,Liquid,38.2,23.3,symptomatic / adjudicated,Low,FALSE,EMMA-CAN (Shankar et al. 2026)
+EMPROTECT (Shotar et al. 2025),36,171,32,171,6,Particulate,69.3,22.5,composite / intervention-based,Low,FALSE,EMPROTECT (Shotar et al. 2025)
+MAGIC-MT (Liu et al. 2024),24,360,42,362,3,Liquid,7.3,22.6,composite / intervention-based,Low,FALSE,MAGIC-MT (Liu et al. 2024)
+MEMBRANE (Kellner et al. 2026),51,181,60,190,6,Liquid,NA,22.3,composite / intervention-based,Some concerns,FALSE,MEMBRANE (Kellner et al. 2026)
+STEM (Fiorella et al. 2024),60,144,71,166,6,Liquid,39.7,17.8,composite / intervention-based,Low,FALSE,STEM (Fiorella et al. 2024)

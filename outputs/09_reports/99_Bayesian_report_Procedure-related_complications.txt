@@ -1,0 +1,22 @@
+--- PROCEDURE-RELATED COMPLICATIONS ---
+No pooled estimate was calculated.
+Reason: the composite recorded in the MMAE arm (endovascular events) and
+that recorded in the standard-of-care arm (surgical events) are not
+equivalent. In adjunctive trials both arms underwent surgery, so surgical
+complications arising in the MMAE arm fall outside the endovascular
+composite and are excluded from the numerator of that arm alone. Trials
+also differ in whether relatedness to treatment was adjudicated in the
+control arm.
+
+Trials reporting both arms: 
+ - Bambini Manzato et al. 2025
+ - EMMA-CAN (Shankar et al. 2026)
+ - MAGIC-MT (Liu et al. 2024)
+ - Ng et al. 2020
+ - Tavakkoli et al. 2025 (Preprint)
+ - EMPROTECT (Shotar et al. 2025)
+ - Lam et al. 2023
+Trials reporting the MMAE arm only: 
+ - EMBOLISE (Davies et al. 2024)
+ - MEMBRANE (Kellner et al. 2026)
+ - Debs et al. 2024

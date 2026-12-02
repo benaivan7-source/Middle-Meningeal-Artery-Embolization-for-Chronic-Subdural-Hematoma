@@ -1,0 +1,4 @@
+prior,description,mu_prior,tau_prior,OR,lo,hi,key,bf10,bf10_method,bf10_savage_dickey,savage_dickey_resolved,primary
+vague,Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates.,"N(0.00, 2.00^2)",turner,0.3728296270218975,0.22144350299597582,0.546605327957618,0.9990625,387.7830699764199,bridge_sampling,325.64876005119567,FALSE,TRUE
+sceptical,"Sceptical prior centred on the null. 95% prior mass OR 0.38-2.66; shrinks extreme estimates towards no effect. Informative, not diffuse.","N(0.00, 0.50^2)",turner,0.4247126006067842,0.29331212988963173,0.613635681895205,0.9963125,281.1110479546261,bridge_sampling,635.9613411700091,FALSE,FALSE
+halfcauchy,"Primary location prior with Half-Cauchy(0, 0.5) on tau, testing sensitivity to heterogeneity structure alone.","N(0.00, 2.00^2)",halfcauchy,0.37306306023343894,0.21657968672003938,0.5512692060437776,0.999375,220.84050374003405,bridge_sampling,570.4668123898209,FALSE,FALSE

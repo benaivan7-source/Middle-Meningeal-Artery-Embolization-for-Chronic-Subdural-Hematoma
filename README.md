@@ -1,101 +1,136 @@
-# Middle-Meningeal-Artery-Embolization-for-Chronic-Subdural-Hematoma
+# Middle meningeal artery embolisation for chronic subdural haematoma: Bayesian meta-analysis of randomised trials
 
+[![R](https://img.shields.io/badge/R-4.4.2-blue.svg)](https://cran.r-project.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[![R Version](https://img.shields.io/badge/R-%E2%89%A54.4.2-blue.svg)](https://cran.r-project.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Analysis code, extracted data and complete outputs for the manuscript
+**"Bayesian Reappraisal of Middle Meningeal Artery Embolisation for Chronic Subdural Haematoma: A Hierarchical Meta-Analysis"**
+(manuscript in preparation; PROSPERO CRD420261411537).
 
-## Overview
-This repository contains the complete analytical pipeline and replication code for the manuscript: **"Bayesian Reappraisal of Middle Meningeal Artery Embolization for Chronic Subdural Hematoma: A Hierarchical Meta-Analysis with Savage-Dickey Bayes Factors."** The scripts provided here execute a dual-methodology synthesis (Frequentist and Bayesian) of summary data from dedicated randomized controlled trials (RCTs) comparing Middle Meningeal Artery Embolization (MMAE) versus Standard of care (SOC) for Chronic Subdural Hematoma (CSDH).
+The review pools randomised controlled trials of middle meningeal artery embolisation (MMAE) versus standard of care (SOC) in adults with chronic subdural haematoma. The primary model is a binomial–normal hierarchical model fitted in brms/Stan; frequentist random-effects models are reported alongside it.
 
-### Evaluated Clinical Endpoints
-1. **Functional Independence** (Modified Rankin Scale 0–2 at 90 days)
-2. **Hematoma Recurrence**
-3. **All-Cause Mortality**
+Every pooled estimate, posterior probability, Bayes factor and sensitivity result in the manuscript and supplement is written by the scripts to `outputs/`, and every analysed count is traceable to its location in the trial report through `data/extraction_provenance.csv`.
 
----
+## Repository layout
 
-## Methodological Highlights
+```
+.
+├── MMAE_Full_Analysis.Rmd       # 1. full analysis: frequentist + Bayesian, all outcomes
+├── export_prior_draws.R         # 2. posterior draws for the sceptical and half-Cauchy priors
+├── MMAE_Figures.Rmd             # 3. publication figures from the saved outputs
+├── data/
+│   ├── EMMA_outcomes.xlsx           # analysis input: one sheet per outcome, cell notes give sources
+│   └── extraction_provenance.csv    # every analysed count with its source table and any derivation
+└── outputs/                     # everything written by the three scripts (run of 1–2 Dec 2026)
+    ├── 01_data/                     # data exactly as analysed, excluded rows
+    ├── 02_frequentist/              # influence diagnostics (REML)
+    ├── 03_bayesian_primary/         # Bayes-factor robustness curves
+    ├── 04_prior_sensitivity/        # vague, sceptical and half-Cauchy fits
+    ├── 05_loo_rob/                  # leave-one-out and risk-of-bias analyses (binomial–normal)
+    ├── 06_metaregression/           # exploratory meta-regression of recurrence
+    ├── 07_complications_descriptive/
+    ├── 08_figures/                  # quick-look plots; publication/ holds the manuscript figures
+    ├── 09_reports/                  # one structured text report per outcome
+    ├── 10_manifest/                 # master results, GRADE inputs, priors, MCMC diagnostics, session info
+    ├── 11_supplement_only/          # enthusiastic / cautious prior results
+    └── 12_model_objects/            # primary fits (.rds) and pooled-effect draws
+```
 
-### Frequentist Framework
-* **Estimator:** Restricted Maximum Likelihood (REML) for between-study heterogeneity ($\tau^2$).
-* **Variance Adjustment:** Hartung-Knapp-Sidik-Jonkman (HK) adjustment to account for small-study effects ($k=3$).
-* **Sensitivity:** Built-in comparisons of $\tau^2$ estimates across REML, DerSimonian–Laird (DL), and Paule–Mandel (PM) estimators.
-* **Outputs:** Odds Ratios (OR), 95% Confidence Intervals, Prediction Intervals, and Leave-one-out sensitivity analyses.
+## Data
 
-### Bayesian Framework
-* **Prior Selection:** Utilizes objective, empirical priors mapped to the specific clinical nature of the endpoints using the `TurnerEtAlPrior` function (e.g., mapping hematoma recurrence to "adverse events" and mRS_0_2 to "quality of life / functioning").
-* **Sensitivity Analyses:** Compares the informative Turner prior against weakly informative Half-Normal priors.
-* **Evidence Quantification:** Calculates exact Savage-Dickey density ratios to generate Bayes Factors ($BF_{10}$ and $BF_{01}$), providing robust quantification of evidence for the null versus alternative hypotheses.
-* **Outputs:** Posterior distributions, 95% Credible Intervals (CrI), and cumulative density function (CDF) probabilities for clinically meaningful benefit/harm thresholds.
+`data/EMMA_outcomes.xlsx` has six sheets: `recur`, `reop`, `mrs_0_2`, `mortality`, `sae` and `complications`. Each row is one trial.
 
----
+| Column | Meaning |
+|---|---|
+| `author` | Trial label used throughout the paper |
+| `event.e`, `n.e` | Patients with the event / analysed, MMAE arm |
+| `event.c`, `n.c` | Patients with the event / analysed, SOC arm (blank = not reported) |
+| `follow_up` | Ascertainment window, months |
+| `Subgroup` | Embolic-agent class: `Liquid` or `Particulate` |
+| `anticoag_pct` | Baseline anticoagulation, % (Ng 2020 and Tavakkoli 2025 include antiplatelet drugs) |
+| `thickness_mm` | Baseline haematoma thickness, mm |
+| `definition_class` | Recurrence-definition class: `composite / intervention-based` or `symptomatic / adjudicated` |
+| `rob` | Overall RoB 2 judgement: `Low`, `Some concerns` or `High` |
+| `registry_only` | `TRUE` if the counts came from a registry posting (none in the current data) |
+| `Context` | `recur` sheet only: `Adjunctive` (surgery in both arms) or `Mixed` (surgical and non-surgical cohorts) |
 
-## Repository Structure
+Extraction rules (Methods §2.1):
 
-* `Frequentist_Analysis.R` - Executes the REML/HK frequentist models and generates dynamic forest plots.
-  
-* `Bayesian_Analysis.R` - Executes the Bayesian random-effects models, posterior probability calculations, and distribution visualizations for all-cause mortality.
-    
-* `EMMA_outcomes.xlsx` -  The required structure for the summary data input.
-  
-* `Data_Extraction_Sheet.xlsx` -  The required extracted data by the two authors for R code.
+- Efficacy outcomes use available cases (patients with an observed outcome), not imputed counts.
+- Recurrence is the event each trial counted. For STEM it is the haematoma-related part of the composite: residual or recurrent haematoma >10 mm, or reoperation or rescue.
+- MEMBRANE did not report reoperation as counts; these were derived from its Kaplan–Meier estimates.
+- Serious adverse events come only from trials that report them as such, counting all SAEs to the end of follow-up.
+- Procedure-related complications are tabulated by arm and not pooled, because the two arms record different composites.
 
-* `MMA_Embolization_SDH_Extraction_Sheet.xlsx` -  The full extracted data by the two authors.
-  
-* Bayesian Meta-regression_Analysis.R - Executes the Bayesian meta-regression for the Liquid vs Microsphere embolic agents subgroups.
+`data/extraction_provenance.csv` lists all 52 trial-by-outcome rows. The counts are read from `outputs/01_data/*_as_analysed.csv`, so they are the values the models used. The source location and any derivation come from a cell-by-cell check of the trial reports on 1 Dec 2026. Trial publications are not included for copyright reasons; each row carries the DOI.
 
----
+**Checksums.** `outputs/10_manifest/input_checksums.txt` records the MD5 of the local copy of the workbook that the run read (`f778f6d2…`). `data/EMMA_outcomes.xlsx` is an export of the same Google Sheet. Its cell values are identical to `outputs/01_data/*_as_analysed.csv` for all six sheets, but the file bytes, and so the MD5 (`7c3761ff…`), differ. Re-running from this file reproduces the results, and the new run records the new checksum.
 
-## Prerequisites and Installation
+## Reproducing the analysis
 
-The scripts are highly automated and feature built-in package management. Upon running the scripts, the `pacman` package will automatically install and load the necessary dependencies. 
+Requirements: R 4.4.2 with a working C++ toolchain for Stan. The run used brms 2.23.0, rstan 2.32.7, meta 8.5-0, metafor 5.0-1, bridgesampling 1.2-1, posterior 1.7.0, logspline 2.1.22, readxl 1.4.5 and tidyverse 2.0.0 (full record in `outputs/10_manifest/session_info.txt`). Missing packages are installed from CRAN on first run.
 
-**Core Dependencies:**
-* `meta` (Locked to version 8.3-0 in frequentist analysis and 7.0-0 in Bayesian analysis for reproducibility)
-* `bayesmeta`
-* `BayesianPriorsTool` (Installed via GitHub)
-* `tidyverse` (Data wrangling and `ggplot2`)
-* `rstudioapi` & `readxl` (Interactive data loading)
+From the repository root:
 
-*Note: Ensure you have an active internet connection on the first run so the script can fetch any missing packages from CRAN and GitHub.*
+```r
+# 1. All analyses; writes outputs/01_data ... outputs/12_model_objects
+rmarkdown::render("MMAE_Full_Analysis.Rmd")
 
----
+# 2. Pooled-effect draws under the sceptical and half-Cauchy priors (panel C of Figures 2-6).
+#    Re-run if a fit fails: finished outcomes are skipped.
+source("export_prior_draws.R")
 
-## Usage Instructions
+# 3. Publication figures; writes outputs/08_figures/publication
+rmarkdown::render("MMAE_Figures.Rmd")
+```
 
-Both the Frequentist and Bayesian scripts utilize a "Single-Switch Control Panel" to automate analysis across different endpoints.
+Paths, priors, thresholds and sampler settings are named constants in the configuration chunk at the top of each script (`IN_FILE`, `OUT_ROOT`, `SEED`, `MCMC`, `PRIMARY_PRIOR`). Step 1 fits 130 Stan models, so expect a long run. Bridge-sampling estimates carry a Monte Carlo error of about 1–2%, so repeated estimates of the same Bayes factor differ slightly between files (for recurrence, BF₁₀ is 379 in `master_results.csv`, 388 in `04_prior_sensitivity/` and 382 at SD 2.0 in the robustness curve). The manuscript quotes the `BF10_bridge_sampling` row of `master_results.csv`.
 
-**Step 1: Run the Setup Chunk**
-Execute blocks `#001` and `#002` to configure the environment and load dependencies.
+## Where each manuscript item comes from
 
-**Step 2: Import Data and Select Output**
-Execute blocks `#003.1` through `#003.3`. 
-* A prompt will appear asking you to select your Excel data file.
-* A second prompt will ask you to designate a folder where all generated high-resolution plots (.png) will be saved.
+| Manuscript item | Output |
+|---|---|
+| Abstract, Results text, Table 2 | `10_manifest/numbers_for_manuscript.md`, `10_manifest/master_results.csv` |
+| Table 2 absolute effects | `master_results.csv`, model `BNHM_vague`: `control_risk_per_1000`, `MMAE_risk_per_1000`, `absolute_difference_per_1000` |
+| GRADE ratings (Table 2; Supplement Table 6) | `10_manifest/grade_inputs.csv` |
+| Figures 2–6 | `08_figures/publication/Figure_2_recur` … `Figure_6_sae` (.pdf, .png); single panels in `panels/` |
+| Supplement Figures 1–2 (funnel plots) | `08_figures/recur_funnel.png`, `08_figures/reop_funnel.png` |
+| Supplement Table 2; Supplement Figure 18 | `06_metaregression/exploratory_metaregression_all_priors.csv`; `SFigure_metaregression_recurrence` |
+| Supplement Table 3 | `04_prior_sensitivity/`, `11_supplement_only/`, and the `NNHM_sensitivity` and `frequentist_MH_no_CC` rows of `master_results.csv` |
+| Supplement Table 7; Supplement Figure 19 | `07_complications_descriptive/supplement_table_7_components.csv`; `SFigure_complications_components` |
+| Supplement Table 8; Supplement Figures 3–12 | `05_loo_rob/`, `02_frequentist/*_influence.csv`; `SFigure_LOO_*`, `SFigure_RoB_*` |
+| Supplement Table 9; Supplement Figures 13–17 | `03_bayesian_primary/*_bf_robustness.csv`; `SFigure_BF_robustness_*` |
+| Methods: priors, sampler, convergence | `10_manifest/prior_specifications.csv`, `10_manifest/mcmc_diagnostics.csv`, `10_manifest/session_info.txt` |
 
-**Step 3: Define the Active Outcome**
-Navigate to block `#004`. Change the `active_outcome` string to the endpoint you wish to analyze. The script will automatically route the correct data sheet, plot labels, and clinical directionality (e.g., ensuring OR > 1 correctly favors MMAE for mRS, but favors SOC for mortality).
+`08_figures/publication/figure_legends.txt` is drafted by the figure script; the manuscript legends are the reference. In particular, Figure 4B shows unpooled trial odds ratios (Lam 2023 has no deaths and is not estimable), with the pooled posterior from all ten trials.
 
+## Models
 
-# Set ONLY this value before running the analysis pipeline
-active_outcome <- "mortality"   # options: "mrs_0_2", "mortality", "recur"
+| Specification | Pooled log-OR, μ | Between-trial SD, τ |
+|---|---|---|
+| Primary | N(0, 2²) | Turner log-normal, outcome-specific |
+| Sceptical | N(0, 0.5²) | Turner |
+| Alternative heterogeneity | N(0, 2²) | Half-Cauchy(0, 0.5) |
+| Enthusiastic / cautious (supplement) | N(−0.7, 0.5²) for recurrence, reoperation and mortality; N(+0.7, 0.5²) for mRS 0–2 (enthusiastic) and SAE (cautious) | Turner |
 
-**Step 4: Execute Pipeline**
-Run the remainder of the script. Forest plots, posterior density plots, and leave-one-out diagnostic graphics will be automatically formatted, labeled, and exported to your chosen directory.
+- Turner priors on τ (non-pharmacological vs control): log-N(−1.050, 0.855²) for recurrence, reoperation and SAE; log-N(−1.385, 0.865²) for mRS 0–2; log-N(−2.085, 0.775²) for mortality. Trial baseline log-odds: N(0, 10²).
+- Sampler: 4 chains × 6,000 iterations (2,000 warm-up), adapt_delta 0.995, max tree depth 15, seed 20261201.
+- Bayes factors: bridge sampling against a null model (μ = 0) with the same trial baselines and τ prior, plus robustness curves over prior SD 0.25–2.0. The Savage–Dickey density ratio is a cross-check, valid only when at least 1% of draws lie on each side of the null.
+- Meta-regression (recurrence only, k ≥ 10): one moderator per model, N(0, 2²) on the reference-level effect and N(0, 0.82²) on the contrast; τ prior Turner (primary), Half-Cauchy(0, 0.5) or Exponential(2).
+- Frequentist: REML random effects with Hartung–Knapp intervals and a t-based prediction interval (k − 1 df), with 0.5 added to every cell of single-zero trials and double-zero trials dropped. A Mantel–Haenszel common-effect estimate without continuity correction is also reported.
 
-**Data Structure Requirement**
-To use these scripts with your own data, ensure your Excel workbook has separate sheets for each outcome (e.g., named mortality, recur, mrs_0_2). Each sheet must contain the following column headers:
+## Results of the 1–2 Dec 2026 run (primary prior)
 
-* author: Study identifier (e.g., EMMA-CAN, MEMBRANE)
+| Outcome | Trials; participants | Bayesian OR (95% CrI) | Pre-specified probability | BF₁₀ | Frequentist OR (95% CI); I² |
+|---|---|---|---|---|---|
+| Haematoma recurrence | 11; 2,342 | 0.37 (0.22–0.55) | P(OR < 0.75) 99.9% | 379 | 0.40 (0.26–0.60); 28% |
+| Reoperation or rescue surgery | 10; 2,349 | 0.36 (0.24–0.53) | P(OR < 0.75) >99.9% | 916 | 0.38 (0.28–0.50); 0% |
+| Functional independence (mRS 0–2) | 5; 1,571 | 1.00 (0.69–1.43) | P(OR > 1) 49.1% | 0.09 | 1.00 (0.75–1.34); 0% |
+| All-cause mortality | 10; 2,521 | 0.71 (0.44–1.10) | P(OR < 0.75) 60.3% | 0.38 | 0.73 (0.35–1.50); 42% |
+| Serious adverse events | 6; 2,331 | 0.90 (0.67–1.23) | P(OR < 1.25) 97.9% | 0.10 | 0.90 (0.67–1.19); 12% |
 
-* event.e: Number of events in the MMAE (experimental) arm
+Procedure-related complications are reported descriptively (Supplement Table 7).
 
-* n.e: Total patients in the MMAE arm
+## Licence
 
-* event.c: Number of events in the SOC (control) arm
-
-* n.c: Total patients in the SOC arm
-
-
-
-```R
+Code is released under the MIT licence (see `LICENSE`). The data are summary statistics extracted from published trial reports, which remain the property of their publishers.

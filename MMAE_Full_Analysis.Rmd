@@ -1,0 +1,1365 @@
+---
+title: "MMAE for Chronic Subdural Haematoma — Full Frequentist and Bayesian Analysis"
+subtitle: "Reproducible pipeline addressing all reviewer queries"
+author: "Bena Nnang JY et al."
+date: "`r format(Sys.time(), '%Y-%m-%d %H:%M:%S %Z')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE,
+                      fig.width = 9, fig.height = 6, dpi = 300)
+```
+
+# How to run this
+
+Set `IN_FILE` and `OUT_ROOT` in the configuration chunk, then knit, or
+`source(knitr::purl("MMAE_Full_Analysis.Rmd"))`.
+
+Nothing is interactive. Every path, prior, threshold and sampler setting is a
+named constant in one place, so any reported number can be traced to the line
+that produced it.
+
+---
+
+# Configuration
+
+```{r config}
+## ---- PATHS -----------------------------------------------------------------
+## Input: one workbook with six sheets, or a directory of six CSVs.
+IN_FILE  <- "data/EMMA_outcomes.xlsx"
+OUT_ROOT <- "outputs"
+
+## ---- REPRODUCIBILITY -------------------------------------------------------
+SEED <- 20261201
+
+## ---- SAMPLER ---------------------------------------------------------------
+MCMC <- list(chains = 4, iter = 6000, warmup = 2000, thin = 1,
+             adapt_delta = 0.995, max_treedepth = 15, cores = 4)
+
+## ---- CONTINUITY CORRECTION (frequentist / normal-normal only) --------------
+## The binomial-normal model uses arm-level counts directly and applies none.
+CC <- list(add = 0.5, to = "only0", drop00 = TRUE)
+
+## ---- OUTCOMES --------------------------------------------------------------
+## pool = FALSE means component events are tabulated, no pooled estimate.
+## key = the pre-specified threshold for the headline posterior probability
+## (Methods 2.4.5): OR < 0.75 for recurrence, reoperation and mortality;
+## OR > 1 for functional independence; OR < 1.25 for serious adverse events.
+OUTCOMES <- list(
+  recur    = list(sheet = "recur",    label = "Haematoma recurrence",
+                  direction = "benefit_low", pool = TRUE, key = 0.75,
+                  turner = c(-1.050, 0.855),
+                  turner_outcome = "adverse events",
+                  turner_comparison = "non-pharmacological vs placebo / control"),
+  reop     = list(sheet = "reop",     label = "Reoperation or rescue surgery",
+                  direction = "benefit_low", pool = TRUE, key = 0.75,
+                  turner = c(-1.050, 0.855),
+                  turner_outcome = "adverse events",
+                  turner_comparison = "non-pharmacological vs placebo / control"),
+  mrs_0_2  = list(sheet = "mrs_0_2",  label = "Functional independence (mRS 0-2)",
+                  direction = "benefit_high", pool = TRUE, key = 1.00,
+                  turner = c(-1.385, 0.865),
+                  turner_outcome = "quality of life / functioning (dichotomized)",
+                  turner_comparison = "non-pharmacological vs placebo / control"),
+  mortality= list(sheet = "mortality",label = "All-cause mortality",
+                  direction = "benefit_low", pool = TRUE, key = 0.75,
+                  turner = c(-2.085, 0.775),
+                  turner_outcome = "all-cause mortality",
+                  turner_comparison = "non-pharmacological vs placebo / control"),
+  sae      = list(sheet = "sae",      label = "Serious adverse events",
+                  direction = "safety",      pool = TRUE, key = 1.25,
+                  turner = c(-1.050, 0.855),
+                  turner_outcome = "adverse events",
+                  turner_comparison = "non-pharmacological vs placebo / control"),
+  complications = list(sheet = "complications",
+                  label = "Procedure-related complications",
+                  direction = "safety",      pool = FALSE, key = NA,
+                  turner = NA,
+                  turner_outcome = NA, turner_comparison = NA)
+)
+
+## Turner RM, Jackson D, Wei Y, Thompson SG, Higgins JPT. Predictive distributions
+## for between-study heterogeneity. Stat Med 2015;34:984-998. The `turner` values
+## are the Table IV log-normal parameters for tau^2 halved to the tau scale (as in
+## bayesmeta::TurnerEtAlPrior); the labels are the category names in that table.
+
+## ---- PRIORS ----------------------------------------------------------------
+PRIMARY_PRIOR <- "vague"
+
+PRIOR_SET <- list(
+  vague        = list(mu_mean = 0,    mu_sd = 2.0, tau = "turner",
+                      desc = "Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates."),
+  sceptical    = list(mu_mean = 0,    mu_sd = 0.5, tau = "turner",
+                      desc = "Sceptical prior centred on the null. 95% prior mass OR 0.38-2.66; shrinks extreme estimates towards no effect. Informative, not diffuse."),
+  halfcauchy   = list(mu_mean = 0,    mu_sd = 2.0, tau = "halfcauchy",
+                      desc = "Primary location prior with Half-Cauchy(0, 0.5) on tau, testing sensitivity to heterogeneity structure alone."),
+  enthusiastic = list(mu_mean = NA,   mu_sd = 0.5, tau = "turner",
+                      desc = "Enthusiastic prior for benefit outcomes (mean -0.7 where lower is better, +0.7 for functional independence); cautious prior for safety outcomes (mean +0.7, expecting harm). Supplement only; its Bayes factors are prior artefacts.")
+)
+ENTHUSIASTIC_SHIFT <- 0.7
+
+## Mean of the third prior. For a safety outcome the informative alternative is
+## a cautious prior that expects harm, as in Methods 2.4 (iii): a prior that
+## already favours MMAE would not test the conclusion of no excess harm.
+prior_mean_mu <- function(spec, direction) {
+  if (!is.na(spec$mu_mean)) return(spec$mu_mean)
+  if (direction == "benefit_low") -ENTHUSIASTIC_SHIFT else ENTHUSIASTIC_SHIFT
+}
+prior_label <- function(nm, direction) {
+  if (nm == "enthusiastic" && direction == "safety") "cautious" else nm
+}
+
+## ---- DECISION THRESHOLDS ---------------------------------------------------
+THRESHOLDS <- list(
+  benefit_low  = c(null = 1.00, mcid = 0.75, large = 0.50),
+  benefit_high = c(null = 1.00, mcid = 1.25, large = 1.50),
+  safety       = c(null = 1.00, noninferior = 1.25)
+)
+ROPE <- c(0.90, 1.11)   # region of practical equivalence on the OR scale
+
+## ---- BAYES FACTOR ----------------------------------------------------------
+BF_ROBUSTNESS_SDS <- c(0.25, 0.50, 0.75, 1.00, 1.50, 2.00)
+## Bridge sampling gives the reported BF10 and the robustness curve. Savage-
+## Dickey (logspline density at 0) is kept as a cross-check, but only where at
+## least SD_MIN_TAIL of the posterior draws lie on each side of 0; beyond that
+## the density at 0 is extrapolated from a tail with almost no draws.
+DO_BRIDGE_SAMPLING <- TRUE
+SD_MIN_TAIL <- 0.01
+
+## ---- META-REGRESSION -------------------------------------------------------
+METAREG_MIN_K <- 10          # Cochrane threshold for meta-regression
+METAREG_OUTCOME <- "recur"
+METAREG_MODERATORS <- list(
+  definition_class = list(reference = "composite / intervention-based",
+                          type = "factor",
+                          label = "Recurrence definition class"),
+  Context          = list(reference = "Adjunctive", type = "factor",
+                          label = "Treatment context"),
+  Subgroup         = list(reference = "Particulate", type = "factor",
+                          label = "Embolic agent class"),
+  ## Few distinct windows (3 and 6 months in the current data); modelled as a factor.
+  follow_up        = list(reference = "6", type = "factor",
+                          label = "Follow-up window (months)"),
+  thickness_mm     = list(reference = NA, type = "numeric", unit = "mm",
+                          label = "Baseline haematoma thickness"),
+  anticoag_pct     = list(reference = NA, type = "numeric", unit = "percentage points",
+                          label = "Anticoagulation prevalence")
+)
+METAREG_BETA_SD <- 0.82      # 95% prior mass for ROR between 0.20 and 5.00
+
+## Heterogeneity-prior sensitivity for the meta-regression.
+METAREG_PRIORS <- list(
+  turner      = list(tau = "turner",
+                     desc = "Turner empirical log-normal prior on tau"),
+  halfcauchy  = list(tau = "halfcauchy",
+                     desc = "Half-Cauchy(0, 0.5) on tau; weakly informative"),
+  exponential = list(tau = "exponential",
+                     desc = "Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity")
+)
+METAREG_PRIMARY_TAU <- "turner"
+
+## ---- RISK OF BIAS SCENARIOS ------------------------------------------------
+## rob takes "Low", "Some concerns", "High".
+ROB_SCENARIOS <- list(
+  exclude_high = list(keep = c("Low", "Some concerns"),
+                      label = "Excluding trials at high risk of bias"),
+  low_only     = list(keep = c("Low"),
+                      label = "Restricted to trials at low risk of bias")
+)
+```
+
+```{r packages}
+## rstan supplies the NUTS backend for brms and the E-BFMI diagnostic.
+REQUIRED <- c("tidyverse", "readxl", "meta", "metafor", "brms", "rstan",
+              "posterior", "logspline", "bridgesampling", "digest", "knitr")
+
+## Optional: offers a file picker when IN_FILE is absent in interactive RStudio.
+OPTIONAL <- c("rstudioapi")
+
+have <- function(p) requireNamespace(p, quietly = TRUE)
+
+absent <- REQUIRED[!vapply(REQUIRED, have, logical(1))]
+if (length(absent)) {
+  message("Installing: ", paste(absent, collapse = ", "))
+  utils::install.packages(absent, repos = "https://cloud.r-project.org")
+}
+absent <- REQUIRED[!vapply(REQUIRED, have, logical(1))]
+if (length(absent)) stop("Could not install: ", paste(absent, collapse = ", "))
+
+invisible(lapply(REQUIRED, library, character.only = TRUE))
+invisible(lapply(OPTIONAL[vapply(OPTIONAL, have, logical(1))],
+                 library, character.only = TRUE))
+
+## Package versions are recorded so any reported number can be tied to the
+## software that produced it.
+PKG_VERSIONS <- vapply(REQUIRED,
+  function(p) as.character(utils::packageVersion(p)), character(1))
+print(PKG_VERSIONS)
+
+set.seed(SEED)
+options(mc.cores = MCMC$cores)
+```
+
+```{r folders}
+DIRS <- list(
+  data      = file.path(OUT_ROOT, "01_data"),
+  freq      = file.path(OUT_ROOT, "02_frequentist"),
+  bayes     = file.path(OUT_ROOT, "03_bayesian_primary"),
+  priors    = file.path(OUT_ROOT, "04_prior_sensitivity"),
+  loo       = file.path(OUT_ROOT, "05_loo_rob"),
+  metareg   = file.path(OUT_ROOT, "06_metaregression"),
+  compl     = file.path(OUT_ROOT, "07_complications_descriptive"),
+  figures   = file.path(OUT_ROOT, "08_figures"),
+  reports   = file.path(OUT_ROOT, "09_reports"),
+  manifest  = file.path(OUT_ROOT, "10_manifest"),
+  supp      = file.path(OUT_ROOT, "11_supplement_only"),
+  fits      = file.path(OUT_ROOT, "12_model_objects")
+)
+invisible(lapply(DIRS, dir.create, recursive = TRUE, showWarnings = FALSE))
+```
+
+## Prior specifications, with rationale
+
+Every prior used anywhere in the pipeline, its role, and why it was chosen.
+The Methods section should be written from this table rather than from memory.
+
+```{r prior-spec}
+prior_spec_tbl <- bind_rows(
+
+  purrr::imap_dfr(PRIOR_SET, function(sp, nm) tibble(
+    role = if (nm == PRIMARY_PRIOR) "PRIMARY model" else "Sensitivity analysis",
+    parameter = "mu — pooled log odds ratio",
+    specification = sprintf("N(%s, %.2f^2)",
+      if (is.na(sp$mu_mean)) paste0("+/-", ENTHUSIASTIC_SHIFT) else
+        sprintf("%.2f", sp$mu_mean), sp$mu_sd),
+    tau_prior = sp$tau,
+    rationale = sp$desc)),
+
+  purrr::imap_dfr(OUTCOMES, function(o, nm) {
+    if (all(is.na(o$turner))) return(tibble())
+    tibble(role = "PRIMARY model",
+           parameter = paste0("tau — between-trial SD, ", o$label),
+           specification = sprintf("log-N(%.3f, %.3f^2)", o$turner[1], o$turner[2]),
+           tau_prior = "turner",
+           rationale = sprintf(
+             "Turner et al. 2015 predictive distribution. Outcome category: %s. Comparison category: %s.",
+             o$turner_outcome, o$turner_comparison))
+  }),
+
+  purrr::imap_dfr(METAREG_PRIORS, function(tp, nm) tibble(
+    role = if (nm == METAREG_PRIMARY_TAU) "Meta-regression, primary"
+           else "Meta-regression, sensitivity",
+    parameter = "tau — between-trial SD",
+    specification = tp$desc, tau_prior = nm, rationale = tp$desc)),
+
+  tibble(
+    role = "Meta-regression, primary",
+    parameter = "beta1 — subgroup contrast (ratio of odds ratios)",
+    specification = sprintf("N(0, %.2f^2)", METAREG_BETA_SD),
+    tau_prior = NA_character_,
+    rationale = sprintf(
+      "Places 95%% of the prior mass for the ROR between %.2f and %.2f, admitting subgroup differences of up to %.1f-fold in either direction while excluding implausibly extreme contrasts.",
+      exp(-1.96 * METAREG_BETA_SD), exp(1.96 * METAREG_BETA_SD),
+      exp(1.96 * METAREG_BETA_SD)))
+)
+
+write_csv(prior_spec_tbl, file.path(DIRS$manifest, "prior_specifications.csv"))
+knitr::kable(prior_spec_tbl, caption =
+  "Prior specifications. Every prior in the pipeline, with its role and stated rationale.")
+```
+
+---
+
+# Data ingest and provenance
+
+```{r ingest}
+## Paths are declared in the configuration chunk so a run reproduces from the
+## script alone. If IN_FILE is absent and the session is interactive in
+## RStudio, a picker opens; batch runs fail with a clear error rather than
+## blocking on a dialog.
+resolve_input <- function(path) {
+  if (file.exists(path)) return(normalizePath(path))
+  if (interactive() && have("rstudioapi") && rstudioapi::isAvailable()) {
+    picked <- rstudioapi::selectFile(
+      caption = "Select the outcome workbook or data directory",
+      filter  = "Data files (*.xlsx|*.xls|*.csv)")
+    if (!is.null(picked) && nzchar(picked)) return(normalizePath(picked))
+  }
+  stop("Input not found: ", path,
+       "\n  Set IN_FILE in the configuration chunk.")
+}
+IN_FILE <- resolve_input(IN_FILE)
+
+read_outcome <- function(sheet) {
+  if (grepl("\\.xlsx?$", IN_FILE)) {
+    d <- readxl::read_excel(IN_FILE, sheet = sheet)
+  } else {
+    d <- readr::read_csv(file.path(IN_FILE, paste0(sheet, ".csv")),
+                         show_col_types = FALSE)
+  }
+  d <- d %>%
+    filter(!is.na(author), author != "") %>%
+    mutate(across(c(event.e, n.e, event.c, n.c, follow_up,
+                    anticoag_pct, thickness_mm), ~ suppressWarnings(as.numeric(.x))),
+           registry_only = as.logical(registry_only),
+           study = factor(author))
+  d
+}
+
+DATA <- lapply(OUTCOMES, function(o) read_outcome(o$sheet))
+names(DATA) <- names(OUTCOMES)
+
+## Rows with a missing event count in either arm cannot enter a pooled model.
+## They are reported, never silently dropped.
+excluded_log <- purrr::imap_dfr(DATA, function(d, nm) {
+  bad <- d %>% filter(is.na(event.e) | is.na(event.c) | is.na(n.e) | is.na(n.c))
+  if (nrow(bad) == 0) return(tibble())
+  tibble(outcome = nm, author = bad$author,
+         reason = "incomplete arm-level counts; excluded from pooled models")
+})
+write_csv(excluded_log, file.path(DIRS$data, "excluded_rows.csv"))
+
+DATA_POOL <- lapply(DATA, function(d)
+  d %>% filter(!is.na(event.e), !is.na(event.c), !is.na(n.e), !is.na(n.c)))
+
+## Provenance
+writeLines(
+  c(paste("input:", normalizePath(IN_FILE, mustWork = FALSE)),
+    paste("md5:", if (file.exists(IN_FILE)) digest::digest(file = IN_FILE, algo = "md5") else NA),
+    paste("read:", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
+    paste("seed:", SEED)),
+  file.path(DIRS$manifest, "input_checksums.txt"))
+
+invisible(purrr::iwalk(DATA, ~ write_csv(.x, file.path(DIRS$data, paste0(.y, "_as_analysed.csv")))))
+
+knitr::kable(
+  purrr::imap_dfr(DATA_POOL, ~ tibble(
+    outcome = .y, k = nrow(.x),
+    participants = sum(.x$n.e + .x$n.c),
+    events_MMAE = sum(.x$event.e), events_SOC = sum(.x$event.c),
+    zero_cells = sum(.x$event.e == 0 | .x$event.c == 0),
+    double_zero = sum(.x$event.e == 0 & .x$event.c == 0))),
+  caption = "Data as analysed")
+```
+
+---
+
+# The results manifest
+
+Every number the manuscript, tables or any response letter may quote is
+appended here. Nothing should be typed into the paper that is not in this file.
+
+```{r manifest}
+MANIFEST <- new.env(parent = emptyenv())
+MANIFEST$rows <- list()
+
+record <- function(outcome, model, quantity, value, lower = NA, upper = NA,
+                   scale = "OR", note = "") {
+  MANIFEST$rows[[length(MANIFEST$rows) + 1]] <- tibble(
+    outcome = outcome, model = model, quantity = quantity,
+    value = value, lower = lower, upper = upper, scale = scale, note = note)
+  invisible(NULL)
+}
+
+flush_manifest <- function() {
+  out <- bind_rows(MANIFEST$rows) %>%
+    mutate(across(c(value, lower, upper), ~ round(.x, 4)))
+  write_csv(out, file.path(DIRS$manifest, "master_results.csv"))
+  out
+}
+```
+
+---
+
+# Frequentist analyses
+
+Two frequentist models are reported. The Mantel–Haenszel common-effect
+estimate without any continuity correction removes the correction question
+entirely; note that it is a common-effect (fixed-effect) model. The
+REML/Hartung–Knapp random-effects model supplies the random-effects estimate,
+prediction interval and heterogeneity statistics, with its correction stated
+explicitly.
+
+```{r freq-fn}
+## The Mantel-Haenszel estimate is the COMMON-effect result of a method = "MH"
+## metabin object. Its random-effects slot is an inverse-variance estimate that,
+## with incr = 0, silently drops every trial with a zero cell.
+mh_common <- function(m) {
+  if (!is.null(m$TE.common)) c(m$TE.common, m$lower.common, m$upper.common)
+  else c(m$TE.fixed, m$lower.fixed, m$upper.fixed)          # meta < 6.0
+}
+
+run_frequentist <- function(d, outcome_id, label) {
+
+  mh <- meta::metabin(event.e, n.e, event.c, n.c, data = d, studlab = author,
+                      sm = "OR", method = "MH", MH.exact = TRUE,
+                      incr = 0, allstudies = FALSE)
+  mh_est <- exp(mh_common(mh))
+
+  ## Argument names for the Hartung-Knapp adjustment and the continuity
+  ## correction differ across meta versions; current spelling first.
+  reml <- tryCatch(
+    meta::metabin(event.e, n.e, event.c, n.c, data = d, studlab = author,
+                  sm = "OR", method = "Inverse", method.tau = "REML",
+                  method.random.ci = "HK", incr = CC$add, method.incr = CC$to),
+    error = function(e)
+      meta::metabin(event.e, n.e, event.c, n.c, data = d, studlab = author,
+                    sm = "OR", method = "Inverse", method.tau = "REML",
+                    hakn = TRUE, incr = CC$add,
+                    allincr = FALSE, addincr = FALSE))
+
+  esc <- metafor::escalc(measure = "OR", ai = event.e, n1i = n.e,
+                         ci = event.c, n2i = n.c, data = d,
+                         add = CC$add, to = CC$to, drop00 = CC$drop00)
+  ## slab carries the trial names through rows omitted for double zeros.
+  rma_reml <- metafor::rma(yi, vi, data = esc, slab = author,
+                           method = "REML", test = "knha")
+
+  ## Report the prediction interval that the forest plot draws (meta object),
+  ## so the plotted and quoted intervals cannot disagree.
+  pred <- list(pi.lb = exp(reml$lower.predict), pi.ub = exp(reml$upper.predict),
+               method = if (!is.null(reml$method.predict)) reml$method.predict else "HTS")
+
+  taus <- sapply(c("REML", "DL", "PM"), function(m)
+    metafor::rma(yi, vi, data = esc, method = m)$tau2)
+
+  ## The >= 10 rule counts trials in the log-OR model, not rows in the sheet:
+  ## a double-zero trial is dropped from it.
+  k_logor <- rma_reml$k
+  egger <- if (k_logor >= 10) {
+    rt <- metafor::regtest(rma_reml, model = "lm")
+    list(z = rt$zval, p = rt$pval)
+  } else list(z = NA, p = NA)
+
+  ## influence() is registered as an S3 method for rma.uni, not exported by
+  ## metafor, so it must be reached through the stats generic. It returns one
+  ## row per trial in the model, so names come from its own slab.
+  infl <- stats::influence(rma_reml)
+  infl_tbl <- tibble(
+    author     = as.character(infl$inf$slab),
+    cooks_d    = as.numeric(infl$inf$cook.d),
+    dffits     = as.numeric(infl$inf$dffits),
+    hat        = as.numeric(infl$inf$hat),
+    rstudent   = as.numeric(infl$inf$rstudent),
+    tau2_del   = as.numeric(infl$inf$tau2.del),
+    QE_del     = as.numeric(infl$inf$QE.del),
+    cov_ratio  = as.numeric(infl$inf$cov.r),
+    weight_pct = as.numeric(infl$inf$weight))
+  write_csv(infl_tbl, file.path(DIRS$freq, paste0(outcome_id, "_influence.csv")))
+
+  record(label, "frequentist_MH_no_CC", "pooled_OR",
+         mh_est[1], mh_est[2], mh_est[3],
+         note = "Mantel-Haenszel common effect, no continuity correction")
+  record(label, "frequentist_REML_HK", "pooled_OR",
+         exp(reml$TE.random), exp(reml$lower.random), exp(reml$upper.random),
+         note = sprintf("REML + Hartung-Knapp; CC add=%s to=%s drop00=%s",
+                        CC$add, CC$to, CC$drop00))
+  record(label, "frequentist_REML_HK", "I2", reml$I2 * 100, scale = "percent")
+  record(label, "frequentist_REML_HK", "prediction_interval",
+         NA, pred$pi.lb, pred$pi.ub,
+         note = paste0("meta method.predict = ", pred$method))
+  record(label, "frequentist_REML_HK", "tau2_REML", taus["REML"], scale = "log-OR")
+  record(label, "frequentist_REML_HK", "tau2_DL",   taus["DL"],   scale = "log-OR")
+  record(label, "frequentist_REML_HK", "tau2_PM",   taus["PM"],   scale = "log-OR")
+  if (!is.na(egger$p))
+    record(label, "frequentist_REML_HK", "egger_p", egger$p, scale = "p-value")
+
+  png(file.path(DIRS$figures, paste0(outcome_id, "_forest_frequentist.png")),
+      width = 2400, height = 1500, res = 220)
+  ## common = FALSE: the inverse-variance common-effect line is not reported
+  ## anywhere and would be mistaken for the Mantel-Haenszel estimate.
+  meta::forest(reml, common = FALSE, prediction = TRUE,
+               print.tau2 = TRUE, print.I2 = TRUE,
+               leftcols = c("studlab", "event.e", "n.e", "event.c", "n.c"),
+               leftlabs = c("Trial", "Events", "N", "Events", "N"),
+               label.e = "MMAE", label.c = "SOC")
+  dev.off()
+
+  if (k_logor >= 10) {
+    png(file.path(DIRS$figures, paste0(outcome_id, "_funnel.png")),
+        width = 1800, height = 1500, res = 220)
+    meta::funnel(reml, studlab = TRUE)
+    dev.off()
+  }
+
+  list(mh = mh, mh_est = mh_est, reml = reml, rma = rma_reml, pred = pred,
+       taus = taus, egger = egger, influence = infl_tbl)
+}
+```
+
+---
+
+# Bayesian binomial–normal hierarchical model
+
+Arm-level counts with an exact binomial likelihood. Study-specific baseline
+risks enter as fixed effects, so the pooled estimate is a within-trial
+contrast and no information is borrowed across baseline risks. The treatment
+effect is random across trials, with standard deviation `tau`.
+
+```{r bnhm-fn}
+to_long <- function(d) {
+  bind_rows(
+    d %>% transmute(study, author, events = event.e, n = n.e, treat = 1),
+    d %>% transmute(study, author, events = event.c, n = n.c, treat = 0)
+  ) %>% mutate(study = droplevels(factor(study)))
+}
+
+## ---- Why the model is written this way --------------------------------------
+## Every refit (other priors, Bayes factor curve, leave-one-out, risk-of-bias
+## subsets, other outcomes) reuses a compiled Stan program. That is only safe if
+## the program does not change with the prior values or the number of trials:
+##  * trial baselines (a) and the treatment effect (t) are separate parameter
+##    blocks, so no prior line indexes a coefficient by its position;
+##  * prior hyperparameters enter as data (stanvars), not as constants.
+## brms compares each update() with the existing Stan code and recompiles only
+## when the program differs (for example another family for the tau prior).
+## Never pass recompile = FALSE: brms then silently ignores every argument that
+## would change the Stan code, including a new prior, while prior_summary()
+## reports the new prior; and a refit on fewer trials fails.
+## The likelihood is unchanged: logit(p) = a_study + (mu + u_study) * treat,
+## u_study ~ N(0, tau^2).
+BNHM_FORMULA <- brms::bf(events | trials(n) ~ a + t * treat,
+                         a ~ 0 + study, t ~ 1 + (1 | study), nl = TRUE)
+## Null model for bridge sampling: no pooled effect, same heterogeneity.
+BNHM_NULL_FORMULA <- brms::bf(events | trials(n) ~ a + t * treat,
+                              a ~ 0 + study, t ~ 0 + (1 | study), nl = TRUE)
+## Meta-regression: the moderator always enters as `x`, so all moderators
+## share one Stan program.
+METAREG_FORMULA <- brms::bf(events | trials(n) ~ a + t * treat,
+                            a ~ 0 + study, t ~ 1 + x + (1 | study), nl = TRUE)
+
+MU_PAR  <- "b_t_Intercept"           # pooled log odds ratio (reference level in meta-regression)
+TAU_PAR <- "sd_study__t_Intercept"   # between-trial SD of the log odds ratio
+
+draws_of <- function(fit, par)
+  as.numeric(posterior::as_draws_matrix(fit, variable = par))
+
+TAU_PRIOR_CODE <- c(turner      = "lognormal(tau_p1, tau_p2)",
+                    halfcauchy  = "cauchy(0, tau_p1)",
+                    exponential = "exponential(tau_p1)")
+
+tau_hyper <- function(family, turner) switch(family,
+  turner      = c(turner[1], turner[2]),
+  halfcauchy  = c(0.5, 1),      # Half-Cauchy scale 0.5; second value unused
+  exponential = c(2, 1),        # Exponential rate 2;    second value unused
+  stop("unknown tau prior: ", family))
+
+bnhm_stanvars <- function(spec, turner, direction) {
+  th <- tau_hyper(spec$tau, turner)
+  brms::stanvar(as.numeric(prior_mean_mu(spec, direction)), name = "mu_m") +
+    brms::stanvar(as.numeric(spec$mu_sd),     name = "mu_s") +
+    brms::stanvar(as.numeric(th[1]),          name = "tau_p1") +
+    brms::stanvar(as.numeric(th[2]),          name = "tau_p2") +
+    brms::stanvar(as.numeric(METAREG_BETA_SD), name = "beta_s")
+}
+
+bnhm_priors <- function(tau_family, type = c("main", "null", "metareg")) {
+  type <- match.arg(type)
+  pr <- c(brms::set_prior("normal(0, 10)", nlpar = "a"),
+          brms::set_prior(TAU_PRIOR_CODE[[tau_family]], class = "sd", nlpar = "t"))
+  if (type == "main")
+    pr <- c(pr, brms::set_prior("normal(mu_m, mu_s)", nlpar = "t"))
+  if (type == "metareg")
+    pr <- c(pr,
+            brms::set_prior("normal(mu_m, mu_s)", nlpar = "t", coef = "Intercept"),
+            brms::set_prior("normal(0, beta_s)", nlpar = "t"))
+  pr
+}
+
+mcmc_args <- function() list(
+  chains = MCMC$chains, iter = MCMC$iter, warmup = MCMC$warmup, thin = MCMC$thin,
+  control = list(adapt_delta = MCMC$adapt_delta, max_treedepth = MCMC$max_treedepth),
+  seed = SEED, refresh = 0, save_pars = brms::save_pars(all = TRUE))
+
+## One compiled model per Stan program, reused across outcomes and refits.
+STAN_CACHE <- new.env(parent = emptyenv())
+
+fit_cached <- function(key, formula, data, prior, stanvars) {
+  tmpl <- STAN_CACHE[[key]]
+  fit <- if (is.null(tmpl)) {
+    do.call(brms::brm, c(list(formula = formula, data = data,
+                              family = binomial("logit"),
+                              prior = prior, stanvars = stanvars), mcmc_args()))
+  } else {
+    do.call(stats::update, c(list(object = tmpl, newdata = data, prior = prior,
+                                  stanvars = stanvars), mcmc_args()))
+  }
+  if (is.null(tmpl)) assign(key, fit, envir = STAN_CACHE)
+  fit
+}
+
+## A failed sampler returns a fit with no draws and only a warning.
+check_fit <- function(fit, label) {
+  nd <- tryCatch(posterior::ndraws(fit), error = function(e) 0L)
+  if (!isTRUE(nd > 0)) stop("Sampling failed, no draws returned: ", label)
+  invisible(fit)
+}
+
+## refit_from is accepted for compatibility but no longer needed: the cache
+## reuses the compiled program, and each fit uses exactly the prior it is given.
+fit_bnhm <- function(d, spec, turner, direction, refit_from = NULL, label = "") {
+  fit <- fit_cached(paste0("main_", spec$tau), BNHM_FORMULA, to_long(d),
+                    bnhm_priors(spec$tau, "main"),
+                    bnhm_stanvars(spec, turner, direction))
+  check_fit(fit, label)
+  attr(fit, "analysis_label") <- label
+  fit
+}
+
+## Headline probability at the pre-specified threshold for each outcome.
+key_name <- function(direction, key)
+  sprintf(if (direction == "benefit_high") "P(OR>%s)" else "P(OR<%s)", format(key))
+key_prob <- function(or, direction, key)
+  if (direction == "benefit_high") mean(or > key) else mean(or < key)
+```
+
+## Sampler diagnostics
+
+```{r diagnostics-fn}
+mcmc_diagnostics <- function(fit, outcome_label, model_label) {
+  dr  <- posterior::as_draws_array(fit)
+  smy <- posterior::summarise_draws(dr, "rhat", "ess_bulk", "ess_tail")
+  np  <- brms::nuts_params(fit)
+
+  div   <- sum(subset(np, Parameter == "divergent__")$Value)
+  tdmax <- max(subset(np, Parameter == "treedepth__")$Value)
+  ## get_bfmi exists only for the rstan backend; cmdstanr fits return NA.
+  ebfmi <- tryCatch({
+    sf <- fit$fit
+    if (inherits(sf, "stanfit") && requireNamespace("rstan", quietly = TRUE))
+      rstan::get_bfmi(sf) else NA
+  }, error = function(e) NA)
+
+  out <- tibble(
+    outcome = outcome_label, model = model_label,
+    chains = MCMC$chains, iter = MCMC$iter, warmup = MCMC$warmup,
+    thin = MCMC$thin,
+    post_warmup_draws = MCMC$chains * (MCMC$iter - MCMC$warmup) / MCMC$thin,
+    max_rhat = max(smy$rhat, na.rm = TRUE),
+    min_ess_bulk = min(smy$ess_bulk, na.rm = TRUE),
+    min_ess_tail = min(smy$ess_tail, na.rm = TRUE),
+    divergent_transitions = div,
+    max_treedepth_hit = tdmax,
+    min_ebfmi = if (all(is.na(ebfmi))) NA else min(ebfmi),
+    adapt_delta = MCMC$adapt_delta)
+
+  if (out$max_rhat > 1.01 || out$divergent_transitions > 0)
+    warning(sprintf("Convergence flag: %s / %s (Rhat %.4f, %d divergences)",
+                    outcome_label, model_label, out$max_rhat, div))
+  out
+}
+DIAGNOSTICS <- list()
+```
+
+## Posterior summaries and decision probabilities
+
+```{r posterior-fn}
+posterior_summary_table <- function(fit, direction, outcome_label, model_label, key) {
+  mu  <- draws_of(fit, MU_PAR)
+  tau <- draws_of(fit, TAU_PAR)
+  or  <- exp(mu)
+
+  th  <- THRESHOLDS[[direction]]
+  probs <- switch(direction,
+    benefit_low  = c(`P(OR<1)`    = mean(or < 1),
+                     `P(OR<0.75)` = mean(or < th["mcid"]),
+                     `P(OR<0.50)` = mean(or < th["large"]),
+                     `P(OR>1.25)` = mean(or > 1.25)),
+    benefit_high = c(`P(OR>1)`    = mean(or > 1),
+                     `P(OR>1.25)` = mean(or > th["mcid"]),
+                     `P(OR>1.50)` = mean(or > th["large"]),
+                     `P(OR<0.75)` = mean(or < 0.75)),
+    safety       = c(`P(OR<1)`    = mean(or < 1),
+                     `P(OR<1.25)` = mean(or < th["noninferior"]),
+                     `P(OR>1.25)` = mean(or > th["noninferior"]))
+  )
+  probs <- c(probs, `P(ROPE 0.90-1.11)` = mean(or > ROPE[1] & or < ROPE[2]))
+
+  ## Headline probability at the pre-specified threshold.
+  key_nm <- key_name(direction, key)
+  key_p  <- key_prob(or, direction, key)
+  if (!key_nm %in% names(probs)) probs <- c(setNames(key_p, key_nm), probs)
+
+  qs <- quantile(or, c(0.025, 0.5, 0.975))
+  pred_or <- exp(rnorm(length(mu), mu, tau))   # posterior predictive for a new trial
+
+  record(outcome_label, model_label, "pooled_OR", qs[2], qs[1], qs[3])
+  record(outcome_label, model_label, "tau", median(tau),
+         quantile(tau, .025), quantile(tau, .975), scale = "log-OR")
+  record(outcome_label, model_label, "posterior_predictive_OR",
+         median(pred_or), quantile(pred_or, .025), quantile(pred_or, .975))
+  for (nm in names(probs))
+    record(outcome_label, model_label, nm, probs[[nm]], scale = "probability",
+           note = if (nm == key_nm) "pre-specified headline threshold" else "")
+
+  list(or_median = qs[2], or_lo = qs[1], or_hi = qs[3],
+       tau_median = median(tau), probs = probs, key_nm = key_nm, key_p = key_p,
+       pred = quantile(pred_or, c(.025, .975)), draws_mu = mu)
+}
+```
+
+## Absolute effects from the posterior
+
+Reviewer 2 asked for absolute effects derived from the Bayesian posterior
+rather than the frequentist estimate.
+
+```{r absolute-fn}
+absolute_effects <- function(d, mu_draws, outcome_label, model_label) {
+  baseline <- sum(d$event.c) / sum(d$n.c)
+  odds0 <- baseline / (1 - baseline)
+  odds1 <- odds0 * exp(mu_draws)
+  risk1 <- odds1 / (1 + odds1)
+  diff  <- (risk1 - baseline) * 1000
+
+  record(outcome_label, model_label, "control_risk_per_1000",
+         baseline * 1000, scale = "per 1000")
+  record(outcome_label, model_label, "MMAE_risk_per_1000",
+         median(risk1) * 1000, quantile(risk1, .025) * 1000,
+         quantile(risk1, .975) * 1000, scale = "per 1000")
+  record(outcome_label, model_label, "absolute_difference_per_1000",
+         median(diff), quantile(diff, .025), quantile(diff, .975),
+         scale = "per 1000")
+  invisible(NULL)
+}
+```
+
+## Savage–Dickey Bayes factors with a bridge-sampling cross-check
+
+```{r bf-fn}
+savage_dickey <- function(fit, mu_sd, mu_mean = 0) {
+  mu <- draws_of(fit, MU_PAR)
+  ls <- logspline::logspline(mu)
+  post0  <- logspline::dlogspline(0, ls)
+  prior0 <- dnorm(0, mu_mean, mu_sd)
+  resolved <- min(mean(mu > 0), mean(mu < 0)) >= SD_MIN_TAIL
+  list(bf10 = prior0 / post0, post_density_at_null = post0,
+       prior_density_at_null = prior0, resolved = resolved, method = "logspline")
+}
+
+## Marginal likelihood of the null model (mu = 0; same baselines and tau prior).
+## It does not depend on the prior for mu, so one null fit per outcome and
+## tau-prior family serves every Bayes factor for that outcome.
+NULL_ML <- new.env(parent = emptyenv())
+null_marglik <- function(outcome_id, d, spec, turner, direction) {
+  key <- paste(outcome_id, spec$tau)
+  if (is.null(NULL_ML[[key]])) {
+    fit_null <- fit_cached(paste0("null_", spec$tau), BNHM_NULL_FORMULA, to_long(d),
+                           bnhm_priors(spec$tau, "null"),
+                           bnhm_stanvars(spec, turner, direction))
+    check_fit(fit_null, paste("bridge-sampling null model", outcome_id))
+    DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+      mcmc_diagnostics(fit_null, outcome_id, paste0("BNHM_null_", spec$tau))
+    assign(key, bridgesampling::bridge_sampler(fit_null, silent = TRUE), envir = NULL_ML)
+  }
+  NULL_ML[[key]]
+}
+
+bridge_bf <- function(fit_alt, ml0) {
+  ml1 <- bridgesampling::bridge_sampler(fit_alt, silent = TRUE)
+  list(bf10 = exp(ml1$logml - ml0$logml),
+       error = paste0("alt ", bridgesampling::error_measures(ml1)$percentage,
+                      ", null ", bridgesampling::error_measures(ml0)$percentage))
+}
+
+bf_robustness <- function(d, turner, direction, base_fit, outcome_id, ml0 = NULL,
+                          outcome_label = outcome_id) {
+  res <- purrr::map_dfr(BF_ROBUSTNESS_SDS, function(s) {
+    sp  <- list(mu_mean = 0, mu_sd = s, tau = "turner")
+    f   <- fit_bnhm(d, sp, turner, direction,
+                    label = paste(outcome_id, "BF curve, prior SD", s))
+    DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+      mcmc_diagnostics(f, outcome_label, paste0("BNHM_BF_curve_SD_", s))
+    sdr <- savage_dickey(f, s)
+    br  <- if (is.null(ml0)) NA_real_ else
+             tryCatch(bridge_bf(f, ml0)$bf10, error = function(e) NA_real_)
+    tibble(prior_sd = s,
+           bf10 = if (is.na(br)) sdr$bf10 else br,
+           method = if (is.na(br)) "savage_dickey" else "bridge_sampling",
+           bf10_bridge = br, bf10_savage_dickey = sdr$bf10,
+           savage_dickey_resolved = sdr$resolved)
+  })
+  write_csv(res, file.path(DIRS$bayes, paste0(outcome_id, "_bf_robustness.csv")))
+  p <- ggplot(res, aes(prior_sd, bf10)) +
+    geom_line(linewidth = 0.8) + geom_point(size = 2) +
+    geom_hline(yintercept = c(1, 3, 10, 30), linetype = c(1, 2, 2, 2),
+               colour = "grey50") +
+    scale_y_log10() +
+    labs(x = "Prior SD on the log odds ratio", y = expression(BF[10]),
+         title = "Bayes factor robustness",
+         subtitle = paste("BF10 by", paste(unique(res$method), collapse = " / "))) +
+    theme_minimal(base_size = 12)
+  ggsave(file.path(DIRS$figures, paste0(outcome_id, "_bf_robustness.png")),
+         p, width = 7, height = 4.5, dpi = 300)
+  res
+}
+```
+
+---
+
+# Leave-one-out and risk-of-bias sensitivity, under the primary model
+
+Both batteries are refit as binomial–normal models. Nothing here runs on the
+log-odds scale.
+
+```{r loo-rob-fn}
+loo_bnhm <- function(d, turner, direction, key_thr, base_fit, outcome_label, outcome_id) {
+  spec <- PRIOR_SET[[PRIMARY_PRIOR]]
+  res <- purrr::map_dfr(seq_len(nrow(d)), function(i) {
+    dd <- d[-i, ]
+    if (nrow(dd) < 3) return(tibble())
+    f <- fit_bnhm(dd, spec, turner, direction, refit_from = base_fit,
+                  label = paste(outcome_label, "omit", d$author[i]))
+    DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+      mcmc_diagnostics(f, outcome_label, paste0("BNHM_LOO_omit_", d$author[i]))
+    mu <- draws_of(f, MU_PAR)
+    key <- key_prob(exp(mu), direction, key_thr)
+    sdr <- savage_dickey(f, spec$mu_sd)
+    tibble(omitted = as.character(d$author[i]), k = nrow(dd),
+           OR = median(exp(mu)),
+           lo = quantile(exp(mu), .025), hi = quantile(exp(mu), .975),
+           key_probability = key,
+           bf10_savage_dickey = sdr$bf10, bf10_resolved = sdr$resolved)
+  })
+  write_csv(res, file.path(DIRS$loo, paste0(outcome_id, "_leave_one_out_BNHM.csv")))
+  for (j in seq_len(nrow(res)))
+    record(outcome_label, "BNHM_leave_one_out",
+           paste0("omit_", res$omitted[j]), res$OR[j], res$lo[j], res$hi[j],
+           note = sprintf("k=%d; key P=%.4f", res$k[j], res$key_probability[j]))
+  res
+}
+
+rob_bnhm <- function(d, turner, direction, key_thr, base_fit, outcome_label, outcome_id) {
+  spec <- PRIOR_SET[[PRIMARY_PRIOR]]
+  res <- purrr::imap_dfr(ROB_SCENARIOS, function(sc, nm) {
+    dd <- d %>% filter(rob %in% sc$keep)
+    if (nrow(dd) < 3) return(tibble(scenario = nm, k = nrow(dd), OR = NA,
+                                    lo = NA, hi = NA, key_probability = NA,
+                                    bf10_savage_dickey = NA, bf10_resolved = NA))
+    f <- fit_bnhm(dd, spec, turner, direction, refit_from = base_fit,
+                  label = paste(outcome_label, nm))
+    DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+      mcmc_diagnostics(f, outcome_label, paste0("BNHM_RoB_", nm))
+    mu <- draws_of(f, MU_PAR)
+    key <- key_prob(exp(mu), direction, key_thr)
+    sdr <- savage_dickey(f, spec$mu_sd)
+    tibble(scenario = nm, label = sc$label, k = nrow(dd),
+           OR = median(exp(mu)), lo = quantile(exp(mu), .025),
+           hi = quantile(exp(mu), .975), key_probability = key,
+           bf10_savage_dickey = sdr$bf10, bf10_resolved = sdr$resolved)
+  })
+  write_csv(res, file.path(DIRS$loo, paste0(outcome_id, "_rob_sensitivity_BNHM.csv")))
+  for (j in seq_len(nrow(res)))
+    record(outcome_label, "BNHM_risk_of_bias", res$scenario[j],
+           res$OR[j], res$lo[j], res$hi[j],
+           note = sprintf("k=%d; key P=%.4f", res$k[j], res$key_probability[j]))
+  res
+}
+```
+
+---
+
+# Main loop over poolable outcomes
+
+```{r main-loop, results='asis'}
+RESULTS <- list()
+
+for (oid in names(OUTCOMES)) {
+  o <- OUTCOMES[[oid]]
+  if (!isTRUE(o$pool)) next
+
+  d <- DATA_POOL[[oid]]
+  message("=== ", o$label, " (k = ", nrow(d), ") ===")
+
+  ## 1. Frequentist
+  fq <- run_frequentist(d, oid, o$label)
+
+  ## 2. Primary Bayesian model
+  spec_primary <- PRIOR_SET[[PRIMARY_PRIOR]]
+  fit_primary <- fit_bnhm(d, spec_primary, o$turner, o$direction,
+                          label = paste(o$label, PRIMARY_PRIOR))
+  saveRDS(fit_primary, file.path(DIRS$fits, paste0(oid, "_BNHM_primary.rds")))
+
+  DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <-
+    mcmc_diagnostics(fit_primary, o$label, paste0("BNHM_", PRIMARY_PRIOR))
+
+  ps <- posterior_summary_table(fit_primary, o$direction, o$label,
+                                paste0("BNHM_", PRIMARY_PRIOR), o$key)
+  absolute_effects(d, ps$draws_mu, o$label, paste0("BNHM_", PRIMARY_PRIOR))
+
+  ## 3. Bayes factors. Bridge sampling is reported; Savage-Dickey is a
+  ##    cross-check, flagged when the null lies in the far tail of the posterior.
+  sd_res <- savage_dickey(fit_primary, spec_primary$mu_sd)
+  record(o$label, paste0("BNHM_", PRIMARY_PRIOR), "BF10_savage_dickey",
+         sd_res$bf10, scale = "ratio",
+         note = if (sd_res$resolved) "posterior density at null via logspline"
+                else "UNRELIABLE: null in the far tail of the posterior; quote bridge sampling")
+  ml0 <- NULL; bridge_res <- NULL
+  if (DO_BRIDGE_SAMPLING) {
+    ml0 <- tryCatch(null_marglik(oid, d, spec_primary, o$turner, o$direction),
+                    error = function(e) NULL)
+    if (!is.null(ml0))
+      bridge_res <- tryCatch(bridge_bf(fit_primary, ml0), error = function(e) NULL)
+    record(o$label, paste0("BNHM_", PRIMARY_PRIOR), "BF10_bridge_sampling",
+           if (is.null(bridge_res)) NA else bridge_res$bf10, scale = "ratio",
+           note = if (is.null(bridge_res)) "bridge sampling failed"
+                  else paste("reported value; percentage error", bridge_res$error))
+  }
+  bf_head <- if (!is.null(bridge_res)) list(bf10 = bridge_res$bf10, method = "bridge sampling")
+             else list(bf10 = sd_res$bf10, method = if (sd_res$resolved)
+                         "Savage-Dickey" else "Savage-Dickey (UNRELIABLE)")
+  bf_rob <- bf_robustness(d, o$turner, o$direction, fit_primary, oid, ml0, o$label)
+
+  ## 4. Prior sensitivity. Enthusiastic (or, for safety, cautious) results go
+  ##    to the supplement folder.
+  prior_tbl <- purrr::imap_dfr(PRIOR_SET, function(spec, nm) {
+    f <- if (nm == PRIMARY_PRIOR) fit_primary else
+         fit_bnhm(d, spec, o$turner, o$direction, label = paste(o$label, nm))
+    if (nm != PRIMARY_PRIOR)
+      DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+        mcmc_diagnostics(f, o$label, paste0("BNHM_", prior_label(nm, o$direction)))
+    mu  <- draws_of(f, MU_PAR)
+    mm  <- prior_mean_mu(spec, o$direction)
+    sdp <- savage_dickey(f, spec$mu_sd, mm)
+    ml0_p <- if (DO_BRIDGE_SAMPLING)
+               tryCatch(null_marglik(oid, d, spec, o$turner, o$direction),
+                        error = function(e) NULL) else NULL
+    br <- if (is.null(ml0_p)) NA_real_ else
+            tryCatch(bridge_bf(f, ml0_p)$bf10, error = function(e) NA_real_)
+    tibble(prior = prior_label(nm, o$direction), description = spec$desc,
+           mu_prior = sprintf("N(%.2f, %.2f^2)", mm, spec$mu_sd),
+           tau_prior = spec$tau,
+           OR = median(exp(mu)), lo = quantile(exp(mu), .025),
+           hi = quantile(exp(mu), .975),
+           key = key_prob(exp(mu), o$direction, o$key),
+           bf10 = if (is.na(br)) sdp$bf10 else br,
+           bf10_method = if (is.na(br)) "savage_dickey" else "bridge_sampling",
+           bf10_savage_dickey = sdp$bf10,
+           savage_dickey_resolved = sdp$resolved,
+           primary = nm == PRIMARY_PRIOR)
+  })
+  supp_prior <- prior_label("enthusiastic", o$direction)
+  write_csv(prior_tbl %>% filter(prior != supp_prior),
+            file.path(DIRS$priors, paste0(oid, "_prior_sensitivity.csv")))
+  write_csv(prior_tbl %>% filter(prior == supp_prior),
+            file.path(DIRS$supp, paste0(oid, "_", supp_prior, "_prior_SUPPLEMENT_ONLY.csv")))
+  ## The primary model is already in the manifest; record the others only.
+  for (j in which(!prior_tbl$primary))
+    record(o$label, paste0("BNHM_", prior_tbl$prior[j]), "pooled_OR",
+           prior_tbl$OR[j], prior_tbl$lo[j], prior_tbl$hi[j],
+           note = prior_tbl$mu_prior[j])
+
+  ## 5. Normal-normal, declared as a sensitivity analysis only
+  esc <- metafor::escalc(measure = "OR", ai = event.e, n1i = n.e,
+                         ci = event.c, n2i = n.c, data = d,
+                         add = CC$add, to = CC$to, drop00 = CC$drop00)
+  nnhm <- metafor::rma(yi, vi, data = esc, method = "REML")
+  record(o$label, "NNHM_sensitivity", "pooled_OR",
+         exp(nnhm$b[1]), exp(nnhm$ci.lb), exp(nnhm$ci.ub),
+         note = sprintf("normal-normal on the log-odds scale, k=%d of %d; sensitivity only",
+                        nnhm$k, nrow(d)))
+
+  ## 6. Leave-one-out and risk of bias, both under the primary model
+  loo_tbl <- loo_bnhm(d, o$turner, o$direction, o$key, fit_primary, o$label, oid)
+  rob_tbl <- rob_bnhm(d, o$turner, o$direction, o$key, fit_primary, o$label, oid)
+
+  ## 7. Figures
+  pdens <- tibble(or = exp(ps$draws_mu)) %>%
+    ggplot(aes(or)) +
+    geom_density(fill = "grey80", colour = "grey20") +
+    geom_vline(xintercept = 1, linetype = 2) +
+    geom_vline(xintercept = o$key, linetype = 3) +
+    scale_x_log10() +
+    labs(x = "Odds ratio (log scale)", y = "Posterior density",
+         title = o$label,
+         subtitle = sprintf("OR %.2f (95%% CrI %.2f-%.2f); tau %.2f",
+                            ps$or_median, ps$or_lo, ps$or_hi, ps$tau_median)) +
+    theme_minimal(base_size = 12)
+  ggsave(file.path(DIRS$figures, paste0(oid, "_posterior_density.png")),
+         pdens, width = 7, height = 4.5, dpi = 300)
+
+  RESULTS[[oid]] <- list(freq = fq, posterior = ps, priors = prior_tbl,
+                         bf = sd_res, bf_bridge = bridge_res, bf_head = bf_head,
+                         bf_robustness = bf_rob,
+                         loo = loo_tbl, rob = rob_tbl, k = nrow(d))
+}
+```
+
+---
+
+# Procedure-related complications — descriptive only
+
+No pooled estimate is produced. The composites recorded in the two arms are
+not equivalent, and the trials differ in whether relatedness to treatment was
+adjudicated in the control arm.
+
+```{r complications}
+run_complications_descriptive <- function(d) {
+  tbl <- d %>%
+    transmute(
+      Trial = author,
+      `MMAE events` = ifelse(is.na(event.e), "not reported", as.character(event.e)),
+      `MMAE n` = n.e,
+      `MMAE %` = ifelse(is.na(event.e), NA, round(100 * event.e / n.e, 1)),
+      `SOC events` = ifelse(is.na(event.c), "not reported", as.character(event.c)),
+      `SOC n` = n.c,
+      `SOC %` = ifelse(is.na(event.c), NA, round(100 * event.c / n.c, 1)),
+      `Follow-up (months)` = follow_up,
+      `Risk of bias` = rob,
+      `Both arms reported` = ifelse(is.na(event.c), "No", "Yes"))
+  write_csv(tbl, file.path(DIRS$compl, "supplement_table_7_components.csv"))
+  tbl
+}
+
+compl_tbl <- run_complications_descriptive(DATA[["complications"]])
+knitr::kable(compl_tbl, caption =
+  "Supplement Table 7. Procedure-related complication components by trial and arm. No pooled estimate is presented.")
+
+writeLines(c(
+  "--- PROCEDURE-RELATED COMPLICATIONS ---",
+  "No pooled estimate was calculated.",
+  "Reason: the composite recorded in the MMAE arm (endovascular events) and",
+  "that recorded in the standard-of-care arm (surgical events) are not",
+  "equivalent. In adjunctive trials both arms underwent surgery, so surgical",
+  "complications arising in the MMAE arm fall outside the endovascular",
+  "composite and are excluded from the numerator of that arm alone. Trials",
+  "also differ in whether relatedness to treatment was adjudicated in the",
+  "control arm.",
+  "",
+  "Trials reporting both arms: ",
+  paste(" -", compl_tbl$Trial[compl_tbl$`Both arms reported` == "Yes"]),
+  "Trials reporting the MMAE arm only: ",
+  paste(" -", compl_tbl$Trial[compl_tbl$`Both arms reported` == "No"])),
+  file.path(DIRS$reports, "99_Bayesian_report_Procedure-related_complications.txt"))
+```
+
+---
+
+# Exploratory meta-regression
+
+Pre-specified rule: fitted only for outcomes meeting `k >= 10`. Each moderator
+is fitted in a separate model. Reference categories and units are printed with
+every estimate, and the number of trials per level is reported.
+
+```{r metareg}
+run_metaregression <- function(d, turner, direction, outcome_label) {
+  if (nrow(d) < METAREG_MIN_K) {
+    message("Meta-regression skipped: k = ", nrow(d), " < ", METAREG_MIN_K)
+    return(tibble())
+  }
+  spec_loc <- PRIOR_SET[[PRIMARY_PRIOR]]
+  out <- list()
+
+  for (mod in names(METAREG_MODERATORS)) {
+    cfg <- METAREG_MODERATORS[[mod]]
+    dd  <- d
+    ## Unclassified cells may be empty strings rather than NA.
+    if (is.character(dd[[mod]])) dd[[mod]][trimws(dd[[mod]]) == ""] <- NA
+    dd <- dd %>% filter(!is.na(.data[[mod]]))
+
+    if (nrow(dd) < METAREG_MIN_K) {
+      out[[length(out) + 1]] <- tibble(
+        moderator = mod, label = cfg$label, k = nrow(dd),
+        note = "not fitted: k below threshold after removing missing values")
+      next
+    }
+
+    ## Reference class, levels and units travel with every estimate.
+    if (cfg$type == "factor") {
+      dd[[mod]] <- stats::relevel(factor(dd[[mod]]), ref = cfg$reference)
+      levels_k <- dd %>% count(.data[[mod]]) %>%
+        mutate(lvl = paste0(.data[[mod]], " (k=", n, ")")) %>% pull(lvl) %>%
+        paste(collapse = "; ")
+      centre_note <- paste0("reference category: ", cfg$reference,
+                            " | trials per level: ", levels_k)
+      term_labels <- paste0(levels(dd[[mod]])[-1], " vs ", cfg$reference)
+    } else {
+      dd[[mod]] <- as.numeric(scale(dd[[mod]], scale = FALSE))
+      centre_note <- sprintf("continuous, mean-centred; ROR per 1 %s | k=%d",
+                             cfg$unit, nrow(dd))
+      term_labels <- paste0("per 1 ", cfg$unit)
+    }
+
+    ## The moderator enters as `x`, so every moderator shares one compiled model.
+    ## Its contrast gets the N(0, METAREG_BETA_SD^2) prior; the reference-level
+    ## effect gets the primary prior on mu; trial baselines keep N(0, 10^2).
+    dd$x <- dd[[mod]]
+    long <- to_long(dd) %>% left_join(dd %>% select(author, x), by = "author")
+
+    for (tnm in names(METAREG_PRIORS)) {
+      tp   <- METAREG_PRIORS[[tnm]]
+      spec <- utils::modifyList(spec_loc, list(tau = tp$tau))
+      fit  <- fit_cached(paste0("metareg_", tp$tau), METAREG_FORMULA, long,
+                         bnhm_priors(tp$tau, "metareg"),
+                         bnhm_stanvars(spec, turner, direction))
+      check_fit(fit, paste("meta-regression", mod, tnm))
+
+      DIAGNOSTICS[[length(DIAGNOSTICS) + 1]] <<-
+        mcmc_diagnostics(fit, outcome_label, paste0("metareg_", mod, "_", tnm))
+
+      dm   <- posterior::as_draws_matrix(fit)
+      cols <- setdiff(grep("^b_t_", colnames(dm), value = TRUE), MU_PAR)
+      stopifnot(length(cols) == length(term_labels))
+
+      for (j in seq_along(cols)) {
+        ror <- exp(as.numeric(dm[, cols[j]]))
+        record(outcome_label, paste0("metareg_", mod, "_", tnm),
+               paste0("ROR_", mod, ": ", term_labels[j]), median(ror),
+               quantile(ror, .025), quantile(ror, .975), scale = "ROR",
+               note = paste0(centre_note, " | tau prior: ", tp$desc))
+        out[[length(out) + 1]] <- tibble(
+          moderator = mod, label = cfg$label, term = term_labels[j], k = nrow(dd),
+          tau_prior = tnm, primary = tnm == METAREG_PRIMARY_TAU,
+          ROR = median(ror), lo = quantile(ror, .025), hi = quantile(ror, .975),
+          `P(ROR<1)` = mean(ror < 1), detail = centre_note)
+      }
+    }
+  }
+  bind_rows(out)
+}
+
+mr_outcome <- METAREG_OUTCOME
+metareg_tbl <- run_metaregression(
+  DATA_POOL[[mr_outcome]], OUTCOMES[[mr_outcome]]$turner,
+  OUTCOMES[[mr_outcome]]$direction, OUTCOMES[[mr_outcome]]$label)
+
+write_csv(metareg_tbl, file.path(DIRS$metareg, "exploratory_metaregression_all_priors.csv"))
+if ("primary" %in% names(metareg_tbl)) {
+  write_csv(metareg_tbl %>% filter(primary),
+            file.path(DIRS$metareg, "exploratory_metaregression_PRIMARY.csv"))
+  write_csv(metareg_tbl %>% filter(!primary),
+            file.path(DIRS$metareg, "exploratory_metaregression_prior_sensitivity.csv"))
+}
+
+## Treatment context allocation
+context_audit <- DATA_POOL[[mr_outcome]] %>%
+  count(Context, name = "k") %>%
+  mutate(note = case_when(
+    Context == "Mixed" ~ "enrolled both surgical and non-surgical cohorts; assigned at trial level, not split into arm-level strata",
+    TRUE ~ "single treatment context"))
+write_csv(context_audit, file.path(DIRS$metareg, "treatment_context_allocation.csv"))
+knitr::kable(context_audit, caption =
+  "Treatment context allocation. Trials are assigned whole; no trial contributes to more than one stratum.")
+```
+
+---
+
+# GRADE inputs
+
+Everything needed to complete the evidence profile consistently, emitted as
+data rather than typed by hand.
+
+```{r grade}
+grade_inputs <- purrr::imap_dfr(RESULTS, function(r, oid) {
+  o <- OUTCOMES[[oid]]
+  d <- DATA_POOL[[oid]]
+  tibble(
+    outcome = o$label, k = r$k,
+    participants = sum(d$n.e + d$n.c),
+    total_events = sum(d$event.e + d$event.c),
+    I2_percent = r$freq$reml$I2 * 100,
+    pred_lo = r$freq$pred$pi.lb, pred_hi = r$freq$pred$pi.ub,
+    pred_crosses_unity = r$freq$pred$pi.lb < 1 & r$freq$pred$pi.ub > 1,
+    k_high_rob = sum(d$rob == "High", na.rm = TRUE),
+    k_some_concerns = sum(d$rob == "Some concerns", na.rm = TRUE),
+    restricted_low_only_OR = r$rob$OR[r$rob$scenario == "low_only"],
+    restricted_low_only_P  = r$rob$key_probability[r$rob$scenario == "low_only"],
+    conclusion_changes_on_restriction =
+      !is.na(r$rob$key_probability[r$rob$scenario == "low_only"]) &&
+      (r$rob$key_probability[r$rob$scenario == "low_only"] < 0.90) !=
+      (r$posterior$key_p < 0.90),
+    crI_crosses_null = r$posterior$or_lo < 1 & r$posterior$or_hi > 1,
+    egger_p = r$freq$egger$p)
+})
+write_csv(grade_inputs, file.path(DIRS$manifest, "grade_inputs.csv"))
+knitr::kable(grade_inputs, digits = 3,
+  caption = "GRADE inputs. Apply the inconsistency and risk-of-bias rules uniformly from this table.")
+```
+
+---
+
+# Structured reports, one per outcome
+
+`--- SECTION ---` delimiters allow range extraction with `awk`.
+
+```{r reports}
+write_outcome_report <- function(oid) {
+  o <- OUTCOMES[[oid]]; r <- RESULTS[[oid]]; d <- DATA_POOL[[oid]]
+  if (is.null(r)) return(invisible(NULL))
+  f <- file.path(DIRS$reports,
+                 sprintf("99_Bayesian_report_%s.txt", gsub("[^A-Za-z0-9]+", "_", o$label)))
+  cn <- function(...) cat(..., "\n", sep = "", file = f, append = TRUE)
+  cat("", file = f)
+
+  cn("--- HEADER ---")
+  cn("Outcome: ", o$label)
+  cn("Generated: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
+  cn("Seed: ", SEED)
+  cn("Primary model: binomial-normal hierarchical, brms/Stan")
+  cn("Primary prior on mu: ", PRIOR_SET[[PRIMARY_PRIOR]]$desc)
+  cn("Trials: ", nrow(d), " | Participants: ", sum(d$n.e + d$n.c))
+
+  cn("\n--- SAMPLER ---")
+  dg <- bind_rows(DIAGNOSTICS) %>%
+    filter(outcome == o$label, model == paste0("BNHM_", PRIMARY_PRIOR))
+  cn("chains=", MCMC$chains, " iter=", MCMC$iter, " warmup=", MCMC$warmup,
+     " thin=", MCMC$thin, " post-warmup draws=", dg$post_warmup_draws[1])
+  cn("max Rhat=", sprintf("%.4f", dg$max_rhat[1]),
+     " min bulk ESS=", round(dg$min_ess_bulk[1]),
+     " min tail ESS=", round(dg$min_ess_tail[1]))
+  cn("divergent transitions=", dg$divergent_transitions[1],
+     " adapt_delta=", MCMC$adapt_delta)
+
+  cn("\n--- FREQUENTIST ---")
+  cn("Mantel-Haenszel common effect, no continuity correction: OR ",
+     sprintf("%.3f (%.3f to %.3f)", r$freq$mh_est[1],
+             r$freq$mh_est[2], r$freq$mh_est[3]))
+  cn("REML + Hartung-Knapp: OR ",
+     sprintf("%.3f (%.3f to %.3f)", exp(r$freq$reml$TE.random),
+             exp(r$freq$reml$lower.random), exp(r$freq$reml$upper.random)))
+  cn("Continuity correction applied to the above REML model: add=", CC$add,
+     " to=", CC$to, " drop00=", CC$drop00)
+  cn("I2 = ", sprintf("%.1f%%", r$freq$reml$I2 * 100))
+  cn("Prediction interval (", r$freq$pred$method, "): ", sprintf("%.3f to %.3f",
+     r$freq$pred$pi.lb, r$freq$pred$pi.ub))
+  cn("tau2 REML/DL/PM: ", paste(sprintf("%.4f", r$freq$taus), collapse = " / "))
+
+  cn("\n--- BAYESIAN PRIMARY ---")
+  cn("OR ", sprintf("%.3f (95%% CrI %.3f to %.3f)",
+     r$posterior$or_median, r$posterior$or_lo, r$posterior$or_hi))
+  cn("tau (median) = ", sprintf("%.3f", r$posterior$tau_median))
+  cn("Posterior predictive interval for a new trial: ",
+     sprintf("%.3f to %.3f", r$posterior$pred[1], r$posterior$pred[2]))
+
+  cn("\n--- POSTERIOR PROBABILITIES ---")
+  for (nm in names(r$posterior$probs))
+    cn(nm, " = ", sprintf("%.4f", r$posterior$probs[[nm]]),
+       if (nm == r$posterior$key_nm) "  [pre-specified]" else "")
+
+  cn("\n--- BAYES FACTORS ---")
+  cn("BF10 reported = ", sprintf("%.3f", r$bf_head$bf10), " (", r$bf_head$method, ")")
+  if (!is.null(r$bf_bridge))
+    cn("BF10 (bridge sampling) = ", sprintf("%.3f", r$bf_bridge$bf10),
+       "; percentage error ", r$bf_bridge$error)
+  cn("BF10 (Savage-Dickey, logspline) = ", sprintf("%.3f", r$bf$bf10),
+     if (r$bf$resolved) "" else "  [UNRELIABLE: null in the far tail of the posterior]")
+  cn("prior density at null = ", sprintf("%.5f", r$bf$prior_density_at_null))
+  cn("posterior density at null = ", sprintf("%.5f", r$bf$post_density_at_null))
+
+  cn("\n--- BF ROBUSTNESS CURVE ---")
+  for (j in seq_len(nrow(r$bf_robustness)))
+    cn("prior SD ", r$bf_robustness$prior_sd[j], " -> BF10 ",
+       sprintf("%.3f", r$bf_robustness$bf10[j]), " (", r$bf_robustness$method[j], ")")
+
+  cn("\n--- PRIOR SENSITIVITY ---")
+  for (j in seq_len(nrow(r$priors)))
+    cn(r$priors$prior[j], " | ", r$priors$mu_prior[j], " | tau ",
+       r$priors$tau_prior[j], " | OR ",
+       sprintf("%.3f (%.3f to %.3f)", r$priors$OR[j], r$priors$lo[j], r$priors$hi[j]),
+       if (r$priors$primary[j]) "  [PRIMARY]" else "")
+
+  cn("\n--- LEAVE-ONE-OUT (BNHM) ---")
+  for (j in seq_len(nrow(r$loo)))
+    cn("omit ", r$loo$omitted[j], " (k=", r$loo$k[j], "): OR ",
+       sprintf("%.3f (%.3f to %.3f); key P=%.4f",
+               r$loo$OR[j], r$loo$lo[j], r$loo$hi[j], r$loo$key_probability[j]))
+
+  cn("\n--- RoB SENSITIVITY (BNHM) ---")
+  for (j in seq_len(nrow(r$rob)))
+    cn(r$rob$scenario[j], " (k=", r$rob$k[j], "): OR ",
+       sprintf("%.3f (%.3f to %.3f); key P=%.4f",
+               r$rob$OR[j], r$rob$lo[j], r$rob$hi[j], r$rob$key_probability[j]))
+
+  cn("\n--- END ---")
+  invisible(f)
+}
+invisible(lapply(names(RESULTS), write_outcome_report))
+```
+
+---
+
+# Manuscript-ready strings
+
+Paste from here. If a number is not in this file it does not belong in the
+paper.
+
+```{r manuscript-strings}
+manifest <- flush_manifest()
+
+lines <- c("# Numbers for the manuscript",
+           paste0("Generated ", format(Sys.time(), "%Y-%m-%d %H:%M %Z"),
+                  " | seed ", SEED),
+           paste0("Primary model: binomial-normal, mu ~ N(0, ",
+                  PRIOR_SET[[PRIMARY_PRIOR]]$mu_sd, "^2), Turner prior on tau"),
+           "")
+
+for (oid in names(RESULTS)) {
+  r <- RESULTS[[oid]]; o <- OUTCOMES[[oid]]; d <- DATA_POOL[[oid]]
+  lines <- c(lines,
+    paste0("## ", o$label),
+    sprintf("%d trials, %d participants; OR %.2f (95%% CrI %.2f-%.2f); %s=%.1f%%; BF10=%.1f",
+            r$k, sum(d$n.e + d$n.c), r$posterior$or_median,
+            r$posterior$or_lo, r$posterior$or_hi,
+            r$posterior$key_nm, 100 * r$posterior$key_p, r$bf_head$bf10),
+    paste0("BF10 method: ", r$bf_head$method),
+    sprintf("Frequentist, Mantel-Haenszel common effect (no CC): OR %.2f (%.2f-%.2f)",
+            r$freq$mh_est[1], r$freq$mh_est[2], r$freq$mh_est[3]),
+    sprintf("Frequentist, REML + Hartung-Knapp random effects: OR %.2f (%.2f-%.2f); I2=%.0f%%; PI %.2f-%.2f",
+            exp(r$freq$reml$TE.random), exp(r$freq$reml$lower.random),
+            exp(r$freq$reml$upper.random), r$freq$reml$I2 * 100,
+            r$freq$pred$pi.lb, r$freq$pred$pi.ub),
+    sprintf("Leave-one-out range: OR %.2f to %.2f (most influential: %s)",
+            min(r$loo$OR), max(r$loo$OR),
+            r$loo$omitted[which.max(abs(r$loo$OR - r$posterior$or_median))]),
+    sprintf("Restricted to low risk of bias (k=%s): OR %.2f (%.2f-%.2f); key P=%.1f%%",
+            r$rob$k[r$rob$scenario == "low_only"],
+            r$rob$OR[r$rob$scenario == "low_only"],
+            r$rob$lo[r$rob$scenario == "low_only"],
+            r$rob$hi[r$rob$scenario == "low_only"],
+            100 * r$rob$key_probability[r$rob$scenario == "low_only"]),
+    "")
+}
+
+lines <- c(lines, "## Procedure-related complications",
+           "Not pooled. See Supplement Table 7 for component events by trial and arm.",
+           "", "## Sampler",
+           sprintf("%d chains, %d iterations, %d warm-up, %d post-warm-up draws per model.",
+                   MCMC$chains, MCMC$iter, MCMC$warmup,
+                   MCMC$chains * (MCMC$iter - MCMC$warmup)),
+           sprintf("Across all fitted models: max R-hat %.4f, min bulk ESS %d, min tail ESS %d, %d divergent transitions.",
+                   max(bind_rows(DIAGNOSTICS)$max_rhat),
+                   round(min(bind_rows(DIAGNOSTICS)$min_ess_bulk)),
+                   round(min(bind_rows(DIAGNOSTICS)$min_ess_tail)),
+                   sum(bind_rows(DIAGNOSTICS)$divergent_transitions)),
+           "BF10 by bridge sampling against a null model (mu = 0) with the same trial baselines and tau prior; Savage-Dickey (logspline density at 0) is a cross-check, valid only where the null lies within the posterior.")
+
+writeLines(lines, file.path(DIRS$manifest, "numbers_for_manuscript.md"))
+write_csv(bind_rows(DIAGNOSTICS), file.path(DIRS$manifest, "mcmc_diagnostics.csv"))
+cat(paste(lines, collapse = "\n"))
+```
+
+---
+
+# Session record
+
+```{r session}
+writeLines(c(
+  capture.output(sessionInfo()), "",
+  "--- CONFIGURATION ---",
+  paste("primary prior:", PRIMARY_PRIOR),
+  paste("seed:", SEED),
+  paste("continuity correction (frequentist/NNHM only): add =", CC$add,
+        "to =", CC$to, "drop00 =", CC$drop00),
+  paste("MCMC:", paste(names(unlist(MCMC)), unlist(MCMC), sep = "=", collapse = ", ")),
+  "", "--- PACKAGE VERSIONS ---",
+  paste(names(PKG_VERSIONS), PKG_VERSIONS, sep = " "),
+  paste("metaregression threshold: k >=", METAREG_MIN_K),
+  paste("bridge sampling cross-check:", DO_BRIDGE_SAMPLING)),
+  file.path(DIRS$manifest, "session_info.txt"))
+
+message("Done. Outputs in: ", normalizePath(OUT_ROOT))
+```

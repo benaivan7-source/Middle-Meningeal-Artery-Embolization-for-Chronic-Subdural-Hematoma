@@ -1,0 +1,907 @@
+---
+title: "MMAE for chronic subdural haematoma — publication figures"
+author: "Bena Nnang JY et al."
+date: "`r format(Sys.time(), '%Y-%m-%d %H:%M:%S %Z')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = TRUE)
+```
+
+# What this does
+
+Builds manuscript figures from the outputs of `MMAE_Full_Analysis.Rmd`.
+
+No model is re-estimated. Values come from the saved CSVs and from the saved
+posterior draws. The only arithmetic performed here is the per-trial odds ratio
+and its confidence interval, computed from the saved event counts with the
+continuity correction the analysis used, and the normalisation of
+random-effects weights.
+
+Run it with the analysis `outputs/` folder in the working directory.
+
+# Configuration
+
+```{r config}
+OUT_ROOT <- "outputs"
+FIG_DIR  <- file.path(OUT_ROOT, "08_figures", "publication")
+
+## Journal geometry, in millimetres. Single column is usually 85 mm, double
+## column 170-180 mm, and the page limit about 245 mm.
+FIG <- list(
+  width_mm    = 180,
+  max_mm      = 245,
+  row_mm      = 5.4,     # vertical space per trial row
+  dpi         = 600,
+  base_size   = 8,
+  font        = "",      # "" = device default; set "Helvetica" or "Arial" if registered
+  save_pdf    = TRUE,
+  save_png    = TRUE,
+  save_panels = TRUE     # also write each panel on its own
+)
+
+## Trial estimates shown in the Bayesian forest panel.
+##   "shrunken" — trial-specific posterior estimates from the hierarchical model
+##   "observed" — the same unpooled estimates as panel A
+BAYES_FOREST_STUDY <- "shrunken"
+
+## Drop " et al." from trial labels in the figures. The trial is still
+## identifiable and the table needs noticeably less width.
+SHORT_LABELS <- TRUE
+
+## Clear space between table columns, in millimetres.
+COL_GAP_MM <- 5
+
+## Confidence intervals wider than this multiple of the pooled interval are
+## drawn clipped, with an arrow. Without it one imprecise trial stretches the
+## axis and crushes every other row.
+CLIP_FACTOR <- 10
+
+## Okabe & Ito colourblind-safe palette. Checked against a white surface: every
+## adjacent pair clears the deuteranope and protanope separation thresholds and
+## all three sit above 3:1 contrast.
+PAL <- list(
+  primary   = "#0072B2",  # blue      — primary (vague) model, pooled diamonds
+  sceptical = "#D55E00",  # vermilion — sceptical prior, prediction interval
+  alt_tau   = "#009E73",  # green     — alternative heterogeneity prior
+  accent    = "#CC79A7",  # pink      — risk-of-bias scenarios
+  mark      = "#3D4753",  # slate     — trial markers
+  rule      = "#9AA3AD",  # grey      — reference lines
+  ink       = "#1A1D21",
+  muted     = "#5E6670"
+)
+
+PRIOR_COLOUR <- c(vague = PAL$primary, sceptical = PAL$sceptical,
+                  halfcauchy = PAL$alt_tau)
+PRIOR_NAME   <- c(vague = "Vague (primary)", sceptical = "Sceptical",
+                  halfcauchy = "Alternative heterogeneity")
+
+OUTCOMES <- list(
+  recur     = list(label = "Haematoma recurrence",              direction = "benefit_low",
+                   key = 0.75, turner = c(-1.050, 0.855), figure = 2),
+  mrs_0_2   = list(label = "Functional independence (mRS 0-2)", direction = "benefit_high",
+                   key = 1.00, turner = c(-1.385, 0.865), figure = 3),
+  mortality = list(label = "All-cause mortality",               direction = "benefit_low",
+                   key = 0.75, turner = c(-2.085, 0.775), figure = 4),
+  reop      = list(label = "Reoperation or rescue surgery",     direction = "benefit_low",
+                   key = 0.75, turner = c(-1.050, 0.855), figure = 5),
+  sae       = list(label = "Serious adverse events",            direction = "safety",
+                   key = 1.25, turner = c(-1.050, 0.855), figure = 6)
+)
+
+CC <- list(add = 0.5, to = "only0", drop00 = TRUE)   # as used by the analysis
+```
+
+```{r packages}
+REQUIRED <- c("ggplot2", "dplyr", "tidyr", "readr", "tibble", "purrr",
+              "stringr", "scales", "patchwork", "posterior", "grid")
+have <- function(p) requireNamespace(p, quietly = TRUE)
+absent <- REQUIRED[!vapply(REQUIRED, have, logical(1))]
+if (length(absent)) {
+  message("Installing: ", paste(absent, collapse = ", "))
+  utils::install.packages(absent, repos = "https://cloud.r-project.org")
+}
+invisible(lapply(REQUIRED, library, character.only = TRUE))
+
+dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
+if (FIG$save_panels)
+  dir.create(file.path(FIG_DIR, "panels"), recursive = TRUE, showWarnings = FALSE)
+
+DIRS <- list(
+  data     = file.path(OUT_ROOT, "01_data"),
+  freq     = file.path(OUT_ROOT, "02_frequentist"),
+  bayes    = file.path(OUT_ROOT, "03_bayesian_primary"),
+  priors   = file.path(OUT_ROOT, "04_prior_sensitivity"),
+  loo      = file.path(OUT_ROOT, "05_loo_rob"),
+  metareg  = file.path(OUT_ROOT, "06_metaregression"),
+  compl    = file.path(OUT_ROOT, "07_complications_descriptive"),
+  manifest = file.path(OUT_ROOT, "10_manifest"),
+  fits     = file.path(OUT_ROOT, "12_model_objects")
+)
+```
+
+# Theme
+
+```{r theme}
+theme_pub <- function(base = FIG$base_size) {
+  theme_classic(base_size = base, base_family = FIG$font) +
+    theme(
+      text            = element_text(colour = PAL$ink),
+      axis.text       = element_text(colour = PAL$ink, size = base),
+      axis.title      = element_text(colour = PAL$ink, size = base),
+      axis.line       = element_line(colour = PAL$rule, linewidth = 0.3),
+      axis.ticks      = element_line(colour = PAL$rule, linewidth = 0.3),
+      plot.title      = element_text(size = base + 2, face = "bold", hjust = 0),
+      plot.subtitle   = element_text(size = base - 0.5, colour = PAL$muted, hjust = 0),
+      plot.caption    = element_text(size = base - 1.5, colour = PAL$muted, hjust = 0),
+      legend.position = "bottom",
+      legend.title    = element_blank(),
+      legend.key.size = unit(3.5, "mm"),
+      legend.text     = element_text(size = base - 0.5),
+      legend.margin   = margin(0, 0, 0, 0),
+      plot.margin     = margin(2, 4, 2, 4)
+    )
+}
+
+theme_table <- function(base = FIG$base_size) {
+  theme_void(base_size = base, base_family = FIG$font) +
+    theme(plot.margin   = margin(2, 1, 2, 2, unit = "mm"),
+          plot.title    = element_text(size = base + 2, face = "bold", hjust = 0),
+          plot.subtitle = element_text(size = base - 0.5, colour = PAL$muted, hjust = 0),
+          plot.caption  = element_text(size = base - 1.5, colour = PAL$muted, hjust = 0))
+}
+```
+
+# Helpers
+
+```{r helpers}
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || all(is.na(a))) b else a
+
+read_if <- function(path)
+  if (file.exists(path)) suppressMessages(readr::read_csv(path, show_col_types = FALSE)) else NULL
+
+MANIFEST <- read_if(file.path(DIRS$manifest, "master_results.csv"))
+if (is.null(MANIFEST)) stop("master_results.csv not found. Run the analysis first.")
+
+mf <- function(outcome_label, model_name, quantity_name, field = "value") {
+  r <- MANIFEST[MANIFEST$outcome == outcome_label &
+                MANIFEST$model == model_name &
+                MANIFEST$quantity == quantity_name, ]
+  if (nrow(r) == 0) return(NA_real_)
+  suppressWarnings(as.numeric(r[[field]][1]))
+}
+
+## Per-trial odds ratio from the saved counts, reproducing
+## metafor::escalc(measure = "OR", add = 0.5, to = "only0", drop00 = TRUE).
+trial_effects <- function(d) {
+  zero <- d$event.e == 0 | d$event.c == 0 |
+          d$event.e == d$n.e | d$event.c == d$n.c
+  dbl0 <- d$event.e == 0 & d$event.c == 0
+  k  <- ifelse(zero, CC$add, 0)
+  a  <- d$event.e + k
+  b  <- d$n.e - d$event.e + k
+  cc <- d$event.c + k
+  dd <- d$n.c - d$event.c + k
+  yi <- log((a * dd) / (b * cc))
+  vi <- 1/a + 1/b + 1/cc + 1/dd
+  if (CC$drop00) { yi[dbl0] <- NA_real_; vi[dbl0] <- NA_real_ }
+  d$yi <- yi; d$vi <- vi
+  d$OR <- exp(yi)
+  d$lo <- exp(yi - 1.96 * sqrt(vi))
+  d$hi <- exp(yi + 1.96 * sqrt(vi))
+  d
+}
+
+## Random-effects weights, normalised: w = 1 / (v + tau^2).
+add_weights <- function(te, tau2) {
+  w <- ifelse(is.na(te$vi), NA_real_, 1 / (te$vi + tau2))
+  te$weight_pct <- 100 * w / sum(w, na.rm = TRUE)
+  te
+}
+
+## A probability estimated from a finite posterior sample cannot be exactly 0
+## or 1, so never print 100.0% or 0.0% for one.
+fmt_prob <- function(p, digits = 1) {
+  if (!is.finite(p)) return("\u2014")
+  pct <- 100 * p
+  if (round(pct, digits) >= 100)
+    return(sprintf(paste0(">%.", digits, "f%%"), 100 - 10^(-digits)))
+  if (round(pct, digits) <= 0)
+    return(sprintf(paste0("<%.", digits, "f%%"), 10^(-digits)))
+  sprintf(paste0("%.", digits, "f%%"), pct)
+}
+
+## ggplot does not wrap captions, so a long one runs off the page.
+wrap_cap <- function(x, width = 118)
+  if (is.null(x) || !nzchar(x)) x else paste(strwrap(x, width = width), collapse = "\n")
+
+fmt_ci <- function(e, l, h, digits = 2)
+  ifelse(is.na(e), "—",
+         sprintf(paste0("%.", digits, "f [%.", digits, "f, %.", digits, "f]"), e, l, h))
+
+diamond <- function(est, lo, hi, y, h = 0.34)
+  data.frame(x = c(lo, est, hi, est), y = c(y, y + h, y, y - h))
+
+## Breaks chosen so that neighbouring labels cannot touch: a candidate is
+## accepted only if it sits at least one label-width away, in log units, from
+## every break already taken. `keep` has priority and is offered first.
+or_breaks <- function(rng, keep = 1, plot_mm = 60, label_mm = 7) {
+  cand <- c(0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.33, 0.5, 0.75,
+            1, 1.5, 2, 3, 5, 10, 20, 50)
+  inside <- function(v) v >= rng[1] * 1.02 & v <= rng[2] * 0.98
+  span <- log10(rng[2] / rng[1])
+  if (!is.finite(span) || span <= 0 || plot_mm <= 0) return(sort(unique(keep)))
+  min_gap <- label_mm * span / plot_mm
+
+  sel <- numeric(0)
+  for (v in c(keep[inside(keep)], sort(cand[inside(cand)]))) {
+    if (!length(sel) || min(abs(log10(v) - log10(sel))) >= min_gap)
+      sel <- c(sel, v)
+  }
+  sort(unique(sel))
+}
+
+favours <- function(direction) {
+  if (direction == "benefit_high")
+    c(left = "Favours standard of care", right = "Favours MMAE")
+  else
+    c(left = "Favours MMAE", right = "Favours standard of care")
+}
+
+save_figure <- function(plot, stem, height_mm, subdir = "") {
+  h <- min(height_mm, FIG$max_mm)
+  dir <- if (nzchar(subdir)) file.path(FIG_DIR, subdir) else FIG_DIR
+  if (FIG$save_png)
+    suppressWarnings(ggplot2::ggsave(
+      file.path(dir, paste0(stem, ".png")), plot,
+      width = FIG$width_mm, height = h, units = "mm", dpi = FIG$dpi, bg = "white"))
+  if (FIG$save_pdf)
+    suppressWarnings(ggplot2::ggsave(
+      file.path(dir, paste0(stem, ".pdf")), plot,
+      width = FIG$width_mm, height = h, units = "mm", bg = "white"))
+  message("    wrote ", stem)
+}
+```
+
+# Forest panel
+
+The text columns are laid out from the widest string actually present, so a
+long trial name pushes the number columns right instead of colliding with
+them. Intervals wider than `CLIP_FACTOR` times the pooled interval are drawn
+clipped with an arrow, which keeps one imprecise trial from compressing the
+rest of the axis.
+
+```{r forest-panel}
+## Width of the widest string in a set, in millimetres. 0.56 em per character
+## is deliberately generous: over-estimating costs a little space, while
+## under-estimating collides the columns.
+CHAR_MM <- FIG$base_size * 0.56 * 0.3528
+
+str_mm <- function(s) {
+  s <- s[!is.na(s) & nzchar(s)]
+  if (!length(s)) return(0)
+  max(nchar(s)) * CHAR_MM
+}
+
+short_label <- function(x)
+  if (isTRUE(SHORT_LABELS)) sub(" et al\\.", "", x) else x
+
+## One definition of the table geometry, used both to draw a panel and to
+## pre-compute the width so that panels A and B align.
+forest_cols <- function(trial, n_e, n_c, wt, est, hdr, pooled_label,
+                        has_pi, use_w) {
+  g <- COL_GAP_MM
+  w_trial <- str_mm(c(trial, "Trial", pooled_label,
+                      if (has_pi) "Prediction interval"))
+  x_ne  <- w_trial + g + str_mm(c(n_e, "MMAE"))
+  x_nc  <- x_ne + g + str_mm(c(n_c, "SOC"))
+  x_wt  <- if (use_w) x_nc + g + str_mm(c(wt, "Wt %")) else x_nc
+  x_est <- x_wt + g
+  x_end <- x_est + str_mm(c(est, hdr))
+  list(trial = 0, ne = x_ne, nc = x_nc, wt = x_wt, est = x_est,
+       end = x_end, panel = x_end + 2)
+}
+
+forest_panel <- function(rows, pooled, direction, title, subtitle = NULL,
+                         pi = NULL, show_weight = TRUE, footer = NULL,
+                         panel_mm_min = 0) {
+
+  rows <- rows[order(rows$OR), ]
+  rows$y <- nrow(rows):1
+
+  y_pool <- -1.0
+  y_pi   <- if (!is.null(pi)) -2.1 else NA_real_
+  y_min  <- if (!is.null(pi)) -3.6 else -2.4
+  y_max  <- nrow(rows) + 1.7
+  use_w  <- show_weight && "weight_pct" %in% names(rows)
+
+  trial <- short_label(as.character(rows$author))
+  n_e   <- sprintf("%d/%d", rows$event.e, rows$n.e)
+  n_c   <- sprintf("%d/%d", rows$event.c, rows$n.c)
+  wt    <- if (use_w) sprintf("%.1f", rows$weight_pct) else ""
+  est   <- fmt_ci(rows$OR, rows$lo, rows$hi)
+  hdr   <- pooled$ci_header %||% "OR [95% CI]"
+
+  ## Columns are laid out in millimetres and the panel is then given that
+  ## exact width, so the space reserved for a label is the space it occupies
+  ## however long it is.
+  cols <- forest_cols(trial, n_e, n_c, wt, est, hdr, pooled$label,
+                      !is.null(pi), use_w)
+  x_trial <- cols$trial; x_ne <- cols$ne; x_nc <- cols$nc
+  x_wt <- cols$wt; x_est <- cols$est; x_end <- cols$end
+  panel_mm <- max(cols$panel, panel_mm_min)
+
+  sz <- FIG$base_size / .pt
+  tbl <- data.frame(y = rows$y, trial, n_e, n_c, wt, est, stringsAsFactors = FALSE)
+
+  p_tbl <- ggplot() +
+    geom_text(data = tbl, aes(x_trial, y, label = trial), hjust = 0,
+              size = sz, colour = PAL$ink) +
+    geom_text(data = tbl, aes(x_ne, y, label = n_e), hjust = 1,
+              size = sz, colour = PAL$ink) +
+    geom_text(data = tbl, aes(x_nc, y, label = n_c), hjust = 1,
+              size = sz, colour = PAL$ink) +
+    geom_text(data = tbl, aes(x_est, y, label = est), hjust = 0,
+              size = sz, colour = PAL$ink) +
+    annotate("text", x = x_trial, y = y_max - 0.7, label = "Trial",
+             hjust = 0, fontface = "bold", size = sz, colour = PAL$ink) +
+    annotate("text", x = x_ne, y = y_max - 0.7, label = "MMAE",
+             hjust = 1, fontface = "bold", size = sz, colour = PAL$ink) +
+    annotate("text", x = x_nc, y = y_max - 0.7, label = "SOC",
+             hjust = 1, fontface = "bold", size = sz, colour = PAL$ink) +
+    annotate("text", x = x_est, y = y_max - 0.7, label = hdr,
+             hjust = 0, fontface = "bold", size = sz, colour = PAL$ink) +
+    annotate("segment", x = x_trial, xend = x_end, y = y_max - 1.3,
+             yend = y_max - 1.3, colour = PAL$rule, linewidth = 0.3) +
+    annotate("segment", x = x_trial, xend = x_end, y = -0.2, yend = -0.2,
+             colour = PAL$rule, linewidth = 0.3) +
+    annotate("text", x = x_trial, y = y_pool, label = pooled$label,
+             hjust = 0, fontface = "bold", size = sz, colour = PAL$ink) +
+    annotate("text", x = x_est, y = y_pool,
+             label = fmt_ci(pooled$est, pooled$lo, pooled$hi),
+             hjust = 0, fontface = "bold", size = sz, colour = PAL$ink) +
+    scale_x_continuous(limits = c(0, panel_mm), expand = expansion(mult = 0)) +
+    scale_y_continuous(limits = c(y_min, y_max), expand = expansion(mult = 0)) +
+    theme_table() +
+    labs(title = title, subtitle = subtitle, caption = wrap_cap(footer))
+
+  if (use_w)
+    p_tbl <- p_tbl +
+      geom_text(data = tbl, aes(x_wt, y, label = wt), hjust = 1,
+                size = sz, colour = PAL$muted) +
+      annotate("text", x = x_wt, y = y_max - 0.7, label = "Wt %",
+               hjust = 1, fontface = "bold", size = sz, colour = PAL$muted)
+
+  if (!is.null(pi))
+    p_tbl <- p_tbl +
+      annotate("text", x = x_trial, y = y_pi, label = "Prediction interval",
+               hjust = 0, size = sz, colour = PAL$sceptical) +
+      annotate("text", x = x_est, y = y_pi,
+               label = sprintf("[%.2f, %.2f]", pi$lo, pi$hi),
+               hjust = 0, size = sz, colour = PAL$sceptical)
+
+  ## ---- plotted range, with clipping ----
+  anchor_lo <- pooled$lo / CLIP_FACTOR
+  anchor_hi <- pooled$hi * CLIP_FACTOR
+  obs_lo <- min(c(rows$lo, pooled$lo, pi$lo), na.rm = TRUE)
+  obs_hi <- max(c(rows$hi, pooled$hi, pi$hi), na.rm = TRUE)
+  rng <- c(max(obs_lo, anchor_lo) * 0.9, min(obs_hi, anchor_hi) * 1.1)
+  rng <- c(max(rng[1], 1e-3), min(rng[2], 300))
+  ## The threshold keeps its dotted line but is not forced to carry a tick
+  ## label, which is what collided with the label for 1.
+  plot_mm <- max(FIG$width_mm - panel_mm - 16, 25)
+  brk <- or_breaks(rng, keep = 1, plot_mm = plot_mm)
+  fv  <- favours(direction)
+
+  seg <- data.frame(
+    y  = rows$y,
+    lo = pmax(rows$lo, rng[1]),
+    hi = pmin(rows$hi, rng[2]),
+    al = rows$lo < rng[1],
+    ar = rows$hi > rng[2])
+  pts <- data.frame(OR = pmin(pmax(rows$OR, rng[1]), rng[2]), y = rows$y,
+                    sz = if (use_w) rows$weight_pct else rep(4, nrow(rows)))
+
+  arrow_spec <- arrow(length = unit(1.1, "mm"), type = "closed")
+  g_plain <- seg[!seg$al & !seg$ar, ]
+  g_left  <- seg[seg$al & !seg$ar, ]
+  g_right <- seg[!seg$al & seg$ar, ]
+  g_both  <- seg[seg$al & seg$ar, ]
+
+  p_plt <- ggplot() +
+    geom_vline(xintercept = 1, colour = PAL$rule, linewidth = 0.35)
+
+  if (!is.na(pooled$key) && pooled$key != 1)
+    p_plt <- p_plt + geom_vline(xintercept = pooled$key, colour = PAL$rule,
+                                linewidth = 0.3, linetype = "dotted")
+
+  if (nrow(g_plain))
+    p_plt <- p_plt + geom_segment(data = g_plain, aes(lo, y, xend = hi, yend = y),
+                                  colour = PAL$mark, linewidth = 0.35, lineend = "round")
+  if (nrow(g_left))
+    p_plt <- p_plt + geom_segment(data = g_left, aes(hi, y, xend = lo, yend = y),
+                                  colour = PAL$mark, linewidth = 0.35, arrow = arrow_spec)
+  if (nrow(g_right))
+    p_plt <- p_plt + geom_segment(data = g_right, aes(lo, y, xend = hi, yend = y),
+                                  colour = PAL$mark, linewidth = 0.35, arrow = arrow_spec)
+  if (nrow(g_both))
+    p_plt <- p_plt + geom_segment(data = g_both, aes(lo, y, xend = hi, yend = y),
+                                  colour = PAL$mark, linewidth = 0.35,
+                                  arrow = arrow(length = unit(1.1, "mm"),
+                                                ends = "both", type = "closed"))
+
+  p_plt <- p_plt +
+    geom_point(data = pts, aes(OR, y, size = sz), shape = 22,
+               fill = PAL$mark, colour = "white", stroke = 0.25) +
+    scale_size_area(max_size = 2.6, guide = "none") +
+    geom_polygon(data = diamond(pooled$est, pooled$lo, pooled$hi, y_pool),
+                 aes(x, y), fill = PAL$primary, colour = "white", linewidth = 0.25)
+
+  if (!is.null(pi))
+    p_plt <- p_plt +
+      geom_segment(data = data.frame(lo = max(pi$lo, rng[1]),
+                                     hi = min(pi$hi, rng[2]), y = y_pi),
+                   aes(lo, y, xend = hi, yend = y),
+                   colour = PAL$sceptical, linewidth = 0.9, lineend = "round")
+
+  p_plt <- p_plt +
+    annotate("text", x = rng[1] * 1.08, y = y_min + 0.45, label = fv["left"],
+             hjust = 0, size = (FIG$base_size - 1.5) / .pt, colour = PAL$muted) +
+    annotate("text", x = rng[2] * 0.93, y = y_min + 0.45, label = fv["right"],
+             hjust = 1, size = (FIG$base_size - 1.5) / .pt, colour = PAL$muted) +
+    scale_x_log10(limits = rng, breaks = brk,
+                  labels = scales::label_number(drop0trailing = TRUE),
+                  expand = expansion(mult = 0)) +
+    scale_y_continuous(limits = c(y_min, y_max), expand = expansion(mult = 0)) +
+    labs(x = "Odds ratio (log scale)", y = NULL) +
+    theme_pub() +
+    theme(axis.line.y = element_blank(), axis.text.y = element_blank(),
+          axis.ticks.y = element_blank())
+
+  patchwork::wrap_plots(
+    p_tbl, p_plt, nrow = 1,
+    widths = grid::unit.c(grid::unit(panel_mm + 4, "mm"), grid::unit(1, "null")))
+}
+```
+
+# Posterior density panel
+
+Densities are computed on the log odds ratio scale and displayed against a
+logarithmic odds-ratio axis, so the curve is the posterior of the log OR with
+odds-ratio tick labels.
+
+```{r density-panel}
+load_mu_draws <- function(oid) {
+  out <- list(); fit <- NULL
+  f <- file.path(DIRS$fits, paste0(oid, "_BNHM_primary.rds"))
+  if (file.exists(f)) {
+    fit <- readRDS(f)
+    out$vague <- as.numeric(posterior::as_draws_matrix(fit, variable = "b_t_Intercept"))
+  }
+  for (nm in c("sceptical", "halfcauchy")) {
+    g <- file.path(DIRS$fits, sprintf("%s_mu_draws_%s.csv", oid, nm))
+    if (file.exists(g)) out[[nm]] <- read_if(g)$mu
+  }
+  list(draws = out, fit = fit)
+}
+
+density_panel <- function(o, draws, title = "C", subtitle = NULL) {
+
+  present <- intersect(names(PRIOR_COLOUR), names(draws))
+  if (length(present) == 0 || is.null(draws$vague)) return(NULL)
+
+  lo_q <- min(vapply(present, function(n) unname(stats::quantile(draws[[n]], 0.001)), 0))
+  hi_q <- max(vapply(present, function(n) unname(stats::quantile(draws[[n]], 0.999)), 0))
+  pad  <- 0.14 * (hi_q - lo_q)
+  grid <- c(lo_q - pad, hi_q + pad)
+  rng  <- exp(grid)
+  rng[1] <- max(rng[1], 1e-3)
+
+  curves <- do.call(rbind, lapply(present, function(n) {
+    dd <- stats::density(draws[[n]], from = grid[1], to = grid[2], n = 2048)
+    data.frame(prior = n, or = exp(dd$x), dens = dd$y, stringsAsFactors = FALSE)
+  }))
+
+  cri   <- stats::quantile(draws$vague, c(0.025, 0.975))
+  prim  <- curves[curves$prior == "vague", ]
+  shade <- prim[log(prim$or) >= cri[1] & log(prim$or) <= cri[2], ]
+  ymax  <- max(curves$dens)
+
+  p <- ggplot() +
+    geom_area(data = shade, aes(or, dens), fill = PAL$primary, alpha = 0.15) +
+    geom_vline(xintercept = 1, colour = PAL$rule, linewidth = 0.35)
+
+  if (!is.na(o$key) && o$key != 1)
+    p <- p + geom_vline(xintercept = o$key, colour = PAL$rule,
+                        linewidth = 0.3, linetype = "dotted")
+
+  p <- p +
+    geom_line(data = curves, aes(or, dens, colour = prior), linewidth = 0.6) +
+    annotate("text", x = 1, y = ymax * 1.04, label = "Null (OR = 1)",
+             hjust = 0.5, vjust = 0, size = (FIG$base_size - 2) / .pt,
+             colour = PAL$muted)
+
+  if (!is.na(o$key) && o$key != 1)
+    p <- p + annotate("text", x = o$key, y = ymax * 1.04,
+                      label = sprintf("OR = %.2f", o$key),
+                      hjust = 1, vjust = 0, size = (FIG$base_size - 2) / .pt,
+                      colour = PAL$muted)
+
+  p +
+    scale_colour_manual(values = PRIOR_COLOUR[present],
+                        labels = PRIOR_NAME[present], breaks = present) +
+    scale_x_log10(limits = rng,
+                  breaks = or_breaks(rng, keep = c(1, o$key),
+                                     plot_mm = FIG$width_mm - 24),
+                  labels = scales::label_number(drop0trailing = TRUE)) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.22))) +
+    labs(x = "Odds ratio (log scale)", y = "Posterior density",
+         title = title, subtitle = subtitle,
+         caption = wrap_cap("Shaded band: 95% credible interval of the primary model.")) +
+    theme_pub() +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+          axis.line.y = element_blank())
+}
+```
+
+# Main figures
+
+```{r main-figures}
+## brms strips punctuation from factor levels in r_ parameter names, so match
+## on a normalised form rather than the raw label.
+norm_key <- function(x) tolower(gsub("[^A-Za-z0-9]", "", x))
+
+build_main_figure <- function(oid, o) {
+
+  d_raw <- read_if(file.path(DIRS$data, paste0(oid, "_as_analysed.csv")))
+  if (is.null(d_raw)) { message("    skip: no data file"); return(invisible(NULL)) }
+
+  d <- d_raw[!is.na(d_raw$event.e) & !is.na(d_raw$event.c) &
+             !is.na(d_raw$n.e) & !is.na(d_raw$n.c), ]
+  tau2 <- mf(o$label, "frequentist_REML_HK", "tau2_REML")
+  te   <- add_weights(trial_effects(d), tau2 %||% 0)
+  te   <- te[!is.na(te$OR), ]
+  if (nrow(te) == 0) { message("    skip: no usable trial estimates"); return(invisible(NULL)) }
+
+  ## ---- Panel A ----
+  i2    <- mf(o$label, "frequentist_REML_HK", "I2")
+  pi_lo <- mf(o$label, "frequentist_REML_HK", "prediction_interval", "lower")
+  pi_hi <- mf(o$label, "frequentist_REML_HK", "prediction_interval", "upper")
+
+  ## Width of both tables, so the two plot areas line up vertically.
+  lab   <- short_label(as.character(te$author))
+  cnt_e <- sprintf("%d/%d", te$event.e, te$n.e)
+  cnt_c <- sprintf("%d/%d", te$event.c, te$n.c)
+  wtxt  <- sprintf("%.1f", te$weight_pct)
+  fq_est <- fmt_ci(te$OR, te$lo, te$hi)
+  PANEL_MM <- forest_cols(lab, cnt_e, cnt_c, wtxt, fq_est, "OR [95% CI]",
+                          "Pooled (random effects)", TRUE, TRUE)$panel
+
+  pA <- forest_panel(
+    rows = te, direction = o$direction,
+    pooled = list(est = mf(o$label, "frequentist_REML_HK", "pooled_OR"),
+                  lo  = mf(o$label, "frequentist_REML_HK", "pooled_OR", "lower"),
+                  hi  = mf(o$label, "frequentist_REML_HK", "pooled_OR", "upper"),
+                  label = "Pooled (random effects)", key = o$key),
+    pi = if (is.finite(pi_lo)) list(lo = pi_lo, hi = pi_hi) else NULL,
+    title = "A", subtitle = "Frequentist random-effects model",
+    panel_mm_min = PANEL_MM,
+    footer = sprintf(paste0("Squares scaled to the random-effects weight; ",
+                            "arrows mark intervals extending beyond the axis. ",
+                            "I² = %.0f%%; τ² = %.3f (REML, Hartung–Knapp)."),
+                     i2 %||% NA_real_, tau2 %||% NA_real_))
+
+  ## ---- Panel B ----
+  md    <- load_mu_draws(oid)
+  draws <- md$draws
+  rowsB <- te
+  src   <- "Unpooled trial estimates, as in panel A."
+
+  if (BAYES_FOREST_STUDY == "shrunken" && !is.null(md$fit)) {
+    sh <- try({
+      mu <- as.numeric(posterior::as_draws_matrix(md$fit, variable = "b_t_Intercept"))
+      re <- posterior::as_draws_matrix(md$fit, variable = "^r_study__t\\[", regex = TRUE)
+      lv <- sub("^r_study__t\\[(.*),Intercept\\]$", "\\1", colnames(re))
+      q  <- vapply(seq_len(ncol(re)), function(j) {
+        v <- exp(mu + as.numeric(re[, j]))
+        c(stats::median(v), unname(stats::quantile(v, 0.025)),
+          unname(stats::quantile(v, 0.975)))
+      }, numeric(3))
+      data.frame(level = lv, OR = q[1, ], lo = q[2, ], hi = q[3, ],
+                 stringsAsFactors = FALSE)
+    }, silent = TRUE)
+
+    if (!inherits(sh, "try-error") && nrow(sh) == nrow(te)) {
+      j <- match(norm_key(sh$level), norm_key(as.character(te$author)))
+      if (!anyNA(j)) {
+        rowsB$OR[j] <- sh$OR; rowsB$lo[j] <- sh$lo; rowsB$hi[j] <- sh$hi
+        src <- "Trial-specific posterior estimates (partially pooled)."
+      } else {
+        message("    note: random effects could not be matched to trials; ",
+                "panel B shows unpooled estimates")
+      }
+    }
+  }
+
+  tau_md <- mf(o$label, "BNHM_vague", "tau")
+  pB <- forest_panel(
+    rows = rowsB, direction = o$direction,
+    pooled = list(est = mf(o$label, "BNHM_vague", "pooled_OR"),
+                  lo  = mf(o$label, "BNHM_vague", "pooled_OR", "lower"),
+                  hi  = mf(o$label, "BNHM_vague", "pooled_OR", "upper"),
+                  label = "Posterior (BNHM)", key = o$key,
+                  ci_header = "OR [95% CrI]"),
+    title = "B",
+    subtitle = "Binomial–normal hierarchical model, vague prior μ ~ N(0, 2²)",
+    show_weight = FALSE, panel_mm_min = PANEL_MM,
+    footer = sprintf("%s Between-trial SD τ = %.2f; Turner prior τ ~ log-N(%.3f, %.3f²).",
+                     src, tau_md %||% NA_real_, o$turner[1], o$turner[2]))
+
+  ## ---- Panel C ----
+  keyq <- sprintf(if (o$direction == "benefit_high") "P(OR>%s)" else "P(OR<%s)",
+                  format(o$key))
+  keyp <- mf(o$label, "BNHM_vague", keyq)
+  subC <- if (is.finite(keyp))
+    sprintf("Posterior distribution of the pooled effect; %s = %s",
+            sub("P\\(OR([<>])", "P(OR \\1 ", keyq), fmt_prob(keyp))
+  else "Posterior distribution of the pooled effect"
+
+  pC <- density_panel(o, draws, title = "C", subtitle = subC)
+
+  missing_priors <- setdiff(names(PRIOR_COLOUR), names(draws))
+  if (length(missing_priors))
+    message("    note: panel C has ",
+            length(intersect(names(draws), names(PRIOR_COLOUR))),
+            " of 3 priors (missing ", paste(missing_priors, collapse = ", "),
+            ") — run export_prior_draws.R to add them")
+
+  ## ---- compose ----
+  h_forest <- 30 + FIG$row_mm * nrow(te)
+  if (is.null(pC)) {
+    fig <- patchwork::wrap_plots(pA, pB, ncol = 1, heights = c(1, 1))
+    hgt <- 2 * h_forest
+  } else {
+    fig <- patchwork::wrap_plots(pA, pB, pC, ncol = 1,
+                                 heights = c(h_forest, h_forest, 66))
+    hgt <- 2 * h_forest + 66
+  }
+  save_figure(fig, sprintf("Figure_%d_%s", o$figure, oid), hgt)
+
+  if (FIG$save_panels) {
+    save_figure(pA, sprintf("Figure_%dA_%s", o$figure, oid), h_forest, "panels")
+    save_figure(pB, sprintf("Figure_%dB_%s", o$figure, oid), h_forest, "panels")
+    if (!is.null(pC))
+      save_figure(pC, sprintf("Figure_%dC_%s", o$figure, oid), 72, "panels")
+  }
+  invisible(fig)
+}
+```
+
+# Supplement figures
+
+```{r supplement}
+supp_bf_robustness <- function(oid, o) {
+  r <- read_if(file.path(DIRS$bayes, paste0(oid, "_bf_robustness.csv")))
+  if (is.null(r) || nrow(r) == 0) return(invisible(NULL))
+  ycol <- intersect(c("bf10", "bf10_bridge", "bf10_savage_dickey"), names(r))[1]
+  if (is.na(ycol)) return(invisible(NULL))
+  r$yv <- suppressWarnings(as.numeric(r[[ycol]]))
+  r <- r[is.finite(r$yv) & r$yv > 0, ]
+  if (nrow(r) < 2) return(invisible(NULL))
+
+  bands <- data.frame(yint = c(1, 3, 10, 30),
+                      lab  = c("No evidence", "Moderate", "Strong", "Very strong"))
+  bands <- bands[bands$yint >= min(r$yv) / 3 & bands$yint <= max(r$yv) * 3, ]
+
+  p <- ggplot(r, aes(prior_sd, yv)) +
+    geom_hline(data = bands, aes(yintercept = yint), colour = PAL$rule,
+               linewidth = 0.25, linetype = "dashed") +
+    geom_line(colour = PAL$primary, linewidth = 0.5) +
+    geom_point(colour = PAL$primary, size = 1.1) +
+    scale_y_log10() +
+    labs(x = "Prior standard deviation on the pooled log odds ratio",
+         y = expression(BF[10]),
+         title = sprintf("Bayes factor robustness: %s", o$label),
+         caption = wrap_cap("Dashed lines mark conventional evidence categories.")) +
+    theme_pub()
+  if (nrow(bands))
+    p <- p + geom_text(data = bands, aes(x = max(r$prior_sd), y = yint, label = lab),
+                       hjust = 1, vjust = -0.5, size = (FIG$base_size - 2) / .pt,
+                       colour = PAL$muted, inherit.aes = FALSE)
+  save_figure(p, sprintf("SFigure_BF_robustness_%s", oid), 78)
+}
+
+interval_panel <- function(df, o, title, caption, accent) {
+  df$y <- nrow(df):1
+  xmax <- max(df$hi, na.rm = TRUE)
+  p <- ggplot(df) +
+    geom_vline(xintercept = 1, colour = PAL$rule, linewidth = 0.35)
+  if (!is.na(o$key) && o$key != 1)
+    p <- p + geom_vline(xintercept = o$key, colour = PAL$rule,
+                        linewidth = 0.3, linetype = "dotted")
+  p +
+    geom_segment(aes(lo, y, xend = hi, yend = y, colour = hilite),
+                 linewidth = 0.45, lineend = "round") +
+    geom_point(aes(OR, y, colour = hilite), size = 1.4) +
+    geom_text(aes(x = xmax * 1.12, y = y, label = plab), hjust = 0,
+              size = (FIG$base_size - 1) / .pt, colour = PAL$muted) +
+    scale_colour_manual(values = c(`TRUE` = PAL$primary, `FALSE` = accent),
+                        guide = "none") +
+    scale_y_continuous(breaks = df$y, labels = df$lab, expand = expansion(add = 0.9)) +
+    scale_x_log10(expand = expansion(mult = c(0.05, 0.34))) +
+    labs(x = "Odds ratio (log scale)", y = NULL, title = title,
+         caption = wrap_cap(caption)) +
+    theme_pub() +
+    theme(axis.text.y = element_text(hjust = 0))
+}
+
+supp_loo <- function(oid, o) {
+  r <- read_if(file.path(DIRS$loo, paste0(oid, "_leave_one_out_BNHM.csv")))
+  if (is.null(r) || nrow(r) == 0) return(invisible(NULL))
+  r$hilite <- grepl("none", r$omitted, ignore.case = TRUE)
+  r <- r[order(r$hilite, r$OR), ]
+  r$lab  <- ifelse(r$hilite, "All trials", paste0("− ", r$omitted))
+  r$plab <- vapply(r$key_probability, fmt_prob, character(1))
+  save_figure(interval_panel(
+    r, o, sprintf("Leave-one-out analysis: %s", o$label),
+    sprintf("Each subset refitted under the primary binomial–normal model. Right-hand column: %s.",
+            sub("P\\(OR([<>])", "P(OR \\1 ",
+                sprintf(if (o$direction == "benefit_high") "P(OR>%s)" else "P(OR<%s)",
+                        format(o$key)))),
+    PAL$mark),
+    sprintf("SFigure_LOO_%s", oid), 38 + 6.4 * nrow(r))
+}
+
+supp_rob <- function(oid, o) {
+  r <- read_if(file.path(DIRS$loo, paste0(oid, "_rob_sensitivity_BNHM.csv")))
+  if (is.null(r) || nrow(r) == 0) return(invisible(NULL))
+  r <- r[is.finite(r$OR), ]
+  if (nrow(r) == 0) return(invisible(NULL))
+  keyq <- sprintf(if (o$direction == "benefit_high") "P(OR>%s)" else "P(OR<%s)",
+                  format(o$key))
+  base <- data.frame(
+    lab = "All trials",
+    OR  = mf(o$label, "BNHM_vague", "pooled_OR"),
+    lo  = mf(o$label, "BNHM_vague", "pooled_OR", "lower"),
+    hi  = mf(o$label, "BNHM_vague", "pooled_OR", "upper"),
+    key_probability = mf(o$label, "BNHM_vague", keyq),
+    hilite = TRUE, stringsAsFactors = FALSE)
+  lab_col <- if ("label" %in% names(r)) "label" else "scenario"
+  rest <- data.frame(lab = as.character(r[[lab_col]]), OR = r$OR, lo = r$lo,
+                     hi = r$hi, key_probability = r$key_probability,
+                     hilite = FALSE, stringsAsFactors = FALSE)
+  d <- rbind(base, rest)
+  d <- d[is.finite(d$OR), ]
+  d$plab <- vapply(d$key_probability, fmt_prob, character(1))
+  save_figure(interval_panel(
+    d, o, sprintf("Risk-of-bias sensitivity: %s", o$label),
+    "Each scenario refitted under the primary binomial–normal model.",
+    PAL$accent),
+    sprintf("SFigure_RoB_%s", oid), 42 + 8.5 * nrow(d))
+}
+
+supp_metareg <- function() {
+  r <- read_if(file.path(DIRS$metareg, "exploratory_metaregression_PRIMARY.csv"))
+  if (is.null(r))
+    r <- read_if(file.path(DIRS$metareg, "exploratory_metaregression_all_priors.csv"))
+  if (is.null(r) || nrow(r) == 0 || !"ROR" %in% names(r)) return(invisible(NULL))
+  if ("primary" %in% names(r)) r <- r[which(r$primary), ]
+  r <- r[is.finite(r$ROR), ]
+  if (nrow(r) == 0) return(invisible(NULL))
+
+  term <- gsub("^b_t_|^b_treat:", "", as.character(r$term))
+  term <- gsub("^x", "", term)
+  lbl  <- if ("label" %in% names(r)) as.character(r$label) else as.character(r$moderator)
+  r$row_lab <- ifelse(nzchar(term), paste0(lbl, ": ", term), lbl)
+  r$y <- nrow(r):1
+  xmax <- max(r$hi, na.rm = TRUE)
+
+  p <- ggplot(r) +
+    geom_vline(xintercept = 1, colour = PAL$rule, linewidth = 0.35) +
+    geom_segment(aes(lo, y, xend = hi, yend = y),
+                 colour = PAL$mark, linewidth = 0.4, lineend = "round") +
+    geom_point(aes(ROR, y), colour = PAL$primary, size = 1.4) +
+    geom_text(aes(x = xmax * 1.14, y = y,
+                  label = sprintf("%.2f [%.2f, %.2f]", ROR, lo, hi)),
+              hjust = 0, size = (FIG$base_size - 1) / .pt, colour = PAL$ink) +
+    scale_y_continuous(breaks = r$y, labels = r$row_lab, expand = expansion(add = 0.9)) +
+    scale_x_log10(expand = expansion(mult = c(0.05, 0.5))) +
+    labs(x = "Ratio of odds ratios (log scale)", y = NULL,
+         title = "Exploratory meta-regression: haematoma recurrence",
+         caption = wrap_cap(paste("Each moderator fitted in a separate model under the primary prior.",
+                                  "Estimates are exploratory and ecological; reference categories are",
+                                  "listed in the accompanying table."))) +
+    theme_pub() +
+    theme(axis.text.y = element_text(hjust = 0))
+  save_figure(p, "SFigure_metaregression_recurrence", 48 + 7.2 * nrow(r))
+}
+
+supp_complications <- function() {
+  r <- read_if(file.path(DIRS$compl, "supplement_table_7_components.csv"))
+  if (is.null(r) || nrow(r) == 0) return(invisible(NULL))
+  nm <- names(r)
+  pick <- function(pat) { h <- nm[grepl(pat, nm, ignore.case = TRUE)]; if (length(h)) h[1] else NA }
+  c_tr <- pick("^trial"); c_me <- pick("MMAE.*%"); c_sc <- pick("SOC.*%")
+  if (any(is.na(c(c_tr, c_me, c_sc)))) return(invisible(NULL))
+
+  d <- data.frame(Trial = as.character(r[[c_tr]]),
+                  MMAE  = suppressWarnings(as.numeric(r[[c_me]])),
+                  SOC   = suppressWarnings(as.numeric(r[[c_sc]])),
+                  stringsAsFactors = FALSE)
+  d <- tidyr::pivot_longer(d, c("MMAE", "SOC"), names_to = "arm", values_to = "pct")
+  d <- d[!is.na(d$pct), ]
+  if (nrow(d) == 0) return(invisible(NULL))
+
+  p <- ggplot(d, aes(pct, Trial, fill = arm)) +
+    geom_col(position = position_dodge(width = 0.7), width = 0.62) +
+    scale_fill_manual(values = c(MMAE = PAL$primary, SOC = PAL$mark)) +
+    scale_x_continuous(expand = expansion(mult = c(0, 0.06))) +
+    labs(x = "Participants with a recorded event (%)", y = NULL,
+         title = "Procedure-related complications, by trial and arm",
+         caption = wrap_cap(paste("Descriptive only; no pooled estimate. The composites recorded in the",
+                                  "two arms are not equivalent, and trials differ in whether relatedness",
+                                  "to treatment was adjudicated in the control arm. A missing bar means",
+                                  "that arm was not adjudicated."))) +
+    theme_pub() +
+    theme(axis.text.y = element_text(hjust = 0),
+          panel.grid.major.x = element_line(colour = PAL$rule, linewidth = 0.2))
+  save_figure(p, "SFigure_complications_components", 52 + 8.5 * length(unique(d$Trial)))
+}
+```
+
+# Figure legends
+
+```{r legends}
+write_legends <- function() {
+  out <- c("FIGURE LEGENDS",
+           paste0("Generated ", format(Sys.time(), "%Y-%m-%d %H:%M %Z")), "")
+  for (oid in names(OUTCOMES)) {
+    o <- OUTCOMES[[oid]]
+    est <- mf(o$label, "BNHM_vague", "pooled_OR")
+    if (!is.finite(est)) next
+    keyq <- sprintf(if (o$direction == "benefit_high") "P(OR>%s)" else "P(OR<%s)",
+                    format(o$key))
+    out <- c(out, strwrap(sprintf(
+      paste0("Figure %d. %s. (A) Frequentist random-effects forest plot; squares are ",
+             "scaled to the random-effects weight, the diamond is the pooled estimate ",
+             "and the bar beneath it is the prediction interval. Arrows mark confidence ",
+             "intervals extending beyond the plotted axis. (B) Bayesian forest plot. ",
+             "Primary binomial-normal hierarchical model with a vague prior on the ",
+             "pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on ",
+             "between-trial heterogeneity, tau ~ log-N(%.3f, %.3f^2). (C) Posterior ",
+             "density of the pooled log odds ratio under the vague (primary), sceptical ",
+             "and alternative-heterogeneity priors, with the 95%% credible interval of ",
+             "the primary model shaded and the null (OR = 1) marked. Pooled OR %.2f ",
+             "(95%% CrI %.2f-%.2f); %s = %s."),
+      o$figure, o$label, o$turner[1], o$turner[2], est,
+      mf(o$label, "BNHM_vague", "pooled_OR", "lower"),
+      mf(o$label, "BNHM_vague", "pooled_OR", "upper"),
+      sub("P\\(OR([<>])", "P(OR \\1 ", keyq),
+      fmt_prob(mf(o$label, "BNHM_vague", keyq))), width = 95), "")
+  }
+  writeLines(out, file.path(FIG_DIR, "figure_legends.txt"))
+  message("    wrote figure_legends.txt")
+}
+```
+
+# Build
+
+```{r run}
+message("Building publication figures in ", FIG_DIR)
+for (oid in names(OUTCOMES)) {
+  o <- OUTCOMES[[oid]]
+  message("- ", o$label)
+  try(build_main_figure(oid, o))
+  try(supp_bf_robustness(oid, o))
+  try(supp_loo(oid, o))
+  try(supp_rob(oid, o))
+}
+try(supp_metareg())
+try(supp_complications())
+try(write_legends())
+message("Done.")
+```

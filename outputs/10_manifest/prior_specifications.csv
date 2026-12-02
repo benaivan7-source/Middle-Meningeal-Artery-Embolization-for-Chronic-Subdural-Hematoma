@@ -1,0 +1,14 @@
+role,parameter,specification,tau_prior,rationale
+PRIMARY model,mu — pooled log odds ratio,"N(0.00, 2.00^2)",turner,Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates.
+Sensitivity analysis,mu — pooled log odds ratio,"N(0.00, 0.50^2)",turner,"Sceptical prior centred on the null. 95% prior mass OR 0.38-2.66; shrinks extreme estimates towards no effect. Informative, not diffuse."
+Sensitivity analysis,mu — pooled log odds ratio,"N(0.00, 2.00^2)",halfcauchy,"Primary location prior with Half-Cauchy(0, 0.5) on tau, testing sensitivity to heterogeneity structure alone."
+Sensitivity analysis,mu — pooled log odds ratio,"N(+/-0.7, 0.50^2)",turner,"Enthusiastic prior for benefit outcomes (mean -0.7 where lower is better, +0.7 for functional independence); cautious prior for safety outcomes (mean +0.7, expecting harm). Supplement only; its Bayes factors are prior artefacts."
+PRIMARY model,"tau — between-trial SD, Haematoma recurrence","log-N(-1.050, 0.855^2)",turner,Turner et al. 2015 predictive distribution. Outcome category: adverse events. Comparison category: non-pharmacological vs placebo / control.
+PRIMARY model,"tau — between-trial SD, Reoperation or rescue surgery","log-N(-1.050, 0.855^2)",turner,Turner et al. 2015 predictive distribution. Outcome category: adverse events. Comparison category: non-pharmacological vs placebo / control.
+PRIMARY model,"tau — between-trial SD, Functional independence (mRS 0-2)","log-N(-1.385, 0.865^2)",turner,Turner et al. 2015 predictive distribution. Outcome category: quality of life / functioning (dichotomized). Comparison category: non-pharmacological vs placebo / control.
+PRIMARY model,"tau — between-trial SD, All-cause mortality","log-N(-2.085, 0.775^2)",turner,Turner et al. 2015 predictive distribution. Outcome category: all-cause mortality. Comparison category: non-pharmacological vs placebo / control.
+PRIMARY model,"tau — between-trial SD, Serious adverse events","log-N(-1.050, 0.855^2)",turner,Turner et al. 2015 predictive distribution. Outcome category: adverse events. Comparison category: non-pharmacological vs placebo / control.
+"Meta-regression, primary",tau — between-trial SD,Turner empirical log-normal prior on tau,turner,Turner empirical log-normal prior on tau
+"Meta-regression, sensitivity",tau — between-trial SD,"Half-Cauchy(0, 0.5) on tau; weakly informative",halfcauchy,"Half-Cauchy(0, 0.5) on tau; weakly informative"
+"Meta-regression, sensitivity",tau — between-trial SD,Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity,exponential,Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+"Meta-regression, primary",beta1 — subgroup contrast (ratio of odds ratios),"N(0, 0.82^2)",NA,"Places 95% of the prior mass for the ROR between 0.20 and 4.99, admitting subgroup differences of up to 5.0-fold in either direction while excluding implausibly extreme contrasts."

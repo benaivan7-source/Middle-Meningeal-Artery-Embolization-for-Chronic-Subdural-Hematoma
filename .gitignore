@@ -1,0 +1,22 @@
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# knitr / rmarkdown by-products
+*_cache/
+*_files/
+MMAE_Full_Analysis.html
+MMAE_Figures.html
+
+# Compiled Stan programs and temporary files
+*.stan.rds
+*.o
+*.so
+*.dll
+
+# OS clutter
+.DS_Store
+Thumbs.db
+~$*.xlsx

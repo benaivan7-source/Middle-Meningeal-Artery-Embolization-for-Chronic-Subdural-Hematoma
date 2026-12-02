@@ -1,0 +1,53 @@
+outcome_sheet,outcome,trial,events_MMAE,n_MMAE,events_SOC,n_SOC,follow_up_months,source_in_trial_report,definition_or_derivation,doi
+recur,Haematoma recurrence,Bambini Manzato et al. 2025,1,24,4,32,3,"Table 2, footnote 2",Evaluable haematomas (unit of randomisation was the haematoma); recurrence defined as symptomatic enlargement needing another operation.,10.1007/s00234-025-03632-y
+recur,Haematoma recurrence,EMBOLISE (Davies et al. 2024),8,182,21,190,3,Table 2 (observed data only),"Primary end point: recurrence or progression leading to repeat surgery, CEC-adjudicated. Available cases; the imputed ITT counts (8/197 vs 23/203) were not used.",10.1056/NEJMoa2313472
+recur,Haematoma recurrence,EMMA-CAN (Shankar et al. 2026),4,93,26,93,3,Table 2,"Symptomatic recurrence with CT confirmation, centrally adjudicated.",10.1001/jama.2026.4910
+recur,Haematoma recurrence,EMPROTECT (Shotar et al. 2025),24,162,33,157,6,Table 2,Six-month composite primary end point; available cases.,10.1001/jama.2025.7583
+recur,Haematoma recurrence,Lam et al. 2023,0,16,3,19,3,Table 4,Symptomatic recurrence requiring repeat surgical evacuation.,10.25259/SNI_208_2023
+recur,Haematoma recurrence,MAGIC-MT (Liu et al. 2024),24,360,36,362,3,Table 2,Primary outcome: symptomatic recurrence or progression within 90 days.,10.1056/NEJMoa2401201
+recur,Haematoma recurrence,MEMBRANE (Kellner et al. 2026),17,146,29,131,6,"Results (ITT, observed)",Residual or re-accumulated cSDH >10 mm (core laboratory) or reoperation at 6 months; available cases.,10.1001/jamaneurol.2026.1542
+recur,Haematoma recurrence,Ng et al. 2020,1,21,1,25,3,Table 3; Results,Radiologically persistent collection with attributable symptoms.,10.1136/neurintsurg-2019-015421
+recur,Haematoma recurrence,STEM (Fiorella et al. 2024),16,120,43,129,6,Table 3,"Haematoma-related components of the mutually exclusive composite: residual/recurrent cSDH >10 mm (4 vs 4) plus reoperation or surgical rescue (12 vs 39). Stroke, myocardial infarction and neurological death not counted.",10.1056/NEJMoa2409845
+recur,Haematoma recurrence,Tavakkoli et al. 2025 (Preprint),0,22,2,23,6,Table 2,Recurrent symptoms attributable to the haematoma; counts identical at 3 and 6 months.,10.1101/2025.04.28.25323504
+recur,Haematoma recurrence,Debs et al. 2024,1,17,7,18,,Table 1,Symptomatic recurrence requiring repeat neurosurgical intervention.,10.1016/j.jocn.2024.110783
+reop,Reoperation or rescue surgery,EMMA-CAN (Shankar et al. 2026),5,93,8,93,3,eTable 10,Repeat surgery with or without embolisation; four further control patients declined indicated surgery and are not counted.,10.1001/jama.2026.4910
+reop,Reoperation or rescue surgery,EMPROTECT (Shotar et al. 2025),7,162,13,157,6,Table 2,Repeat surgery for homolateral recurrence.,10.1001/jama.2025.7583
+reop,Reoperation or rescue surgery,Lam et al. 2023,0,16,3,19,3,Table 4,Repeat evacuation.,10.25259/SNI_208_2023
+reop,Reoperation or rescue surgery,MEMBRANE (Kellner et al. 2026),7,173,16,156,6,Table 1,DERIVED: not reported as counts. Kaplan-Meier 6-month estimates of at least one further surgery (3.8% vs 10.0%) applied to the denominators at risk.,10.1001/jamaneurol.2026.1542
+reop,Reoperation or rescue surgery,Ng et al. 2020,1,21,1,25,3,Table 3; Results,Repeat surgery.,10.1136/neurintsurg-2019-015421
+reop,Reoperation or rescue surgery,STEM (Fiorella et al. 2024),12,120,39,129,6,Table 3,Reoperation or surgical rescue within 180 days.,10.1056/NEJMoa2409845
+reop,Reoperation or rescue surgery,Debs et al. 2024,1,17,7,18,,Table 1,Repeat surgery.,10.1016/j.jocn.2024.110783
+reop,Reoperation or rescue surgery,Bambini Manzato et al. 2025,1,24,4,32,3,Methods; Table 2,"Recurrence required another surgical procedure by definition, so recurrences equal reoperations.",10.1007/s00234-025-03632-y
+reop,Reoperation or rescue surgery,EMBOLISE (Davies et al. 2024),8,182,21,190,3,Table 2 (observed data only),Primary end point is repeat surgery for recurrence or progression within 90 days.,10.1056/NEJMoa2313472
+reop,Reoperation or rescue surgery,MAGIC-MT (Liu et al. 2024),11,360,23,362,3,Results; Table S7,Repeat or rescue surgery within 90 days.,10.1056/NEJMoa2401201
+mrs_0_2,Functional independence (mRS 0-2),EMBOLISE (Davies et al. 2024),144,177,154,184,3,Table S9,mRS 0-2 ('good') at 90 days.,10.1056/NEJMoa2313472
+mrs_0_2,Functional independence (mRS 0-2),EMMA-CAN (Shankar et al. 2026),72,92,77,92,3,eTable 2,mRS 0-2 at 90 days.,10.1001/jama.2026.4910
+mrs_0_2,Functional independence (mRS 0-2),MAGIC-MT (Liu et al. 2024),335,360,333,362,3,Table 2,mRS 0-2 at 90 days.,10.1056/NEJMoa2401201
+mrs_0_2,Functional independence (mRS 0-2),MEMBRANE (Kellner et al. 2026),106,140,93,129,3,eTable 15,"mRS 0-2 at 3 months, as-treated set (shift table).",10.1001/jamaneurol.2026.1542
+mrs_0_2,Functional independence (mRS 0-2),Debs et al. 2024,12,17,12,18,,Table 1,"mRS 0-2 at last follow-up (mean 39 days MMAE vs 205 days control), not at 90 days; all seven reoperated controls crossed over to MMAE.",10.1016/j.jocn.2024.110783
+mortality,All-cause mortality,Bambini Manzato et al. 2025,2,33,5,43,3,Table 2,6.1% vs 11.6%.,10.1007/s00234-025-03632-y
+mortality,All-cause mortality,EMBOLISE (Davies et al. 2024),10,197,6,203,3,Table 3,Death from any cause at 90 days.,10.1056/NEJMoa2313472
+mortality,All-cause mortality,EMMA-CAN (Shankar et al. 2026),4,93,1,93,3,Table 3,All-cause death.,10.1001/jama.2026.4910
+mortality,All-cause mortality,EMPROTECT (Shotar et al. 2025),9,165,13,165,6,Table 2,All-cause death at 6 months; outcome missing for 12 patients.,10.1001/jama.2025.7583
+mortality,All-cause mortality,Lam et al. 2023,0,16,0,19,3,Table 4,No deaths in either arm (contributes to the binomial-normal model only).,10.25259/SNI_208_2023
+mortality,All-cause mortality,MAGIC-MT (Liu et al. 2024),2,360,8,362,3,Table 3,All-cause death at 90 days.,10.1056/NEJMoa2401201
+mortality,All-cause mortality,MEMBRANE (Kellner et al. 2026),6,181,16,190,6,Results; eTable 11,All-cause death at 6 months.,10.1001/jamaneurol.2026.1542
+mortality,All-cause mortality,Ng et al. 2020,0,21,1,25,3,Table 3; Results,All-cause death.,10.1136/neurintsurg-2019-015421
+mortality,All-cause mortality,STEM (Fiorella et al. 2024),12,149,9,161,6,Results,All-cause death at 180 days.,10.1056/NEJMoa2409845
+mortality,All-cause mortality,Tavakkoli et al. 2025 (Preprint),0,22,5,23,3,Table 2,"All-cause death, 0-3 months.",10.1101/2025.04.28.25323504
+sae,Serious adverse events,EMBOLISE (Davies et al. 2024),67,197,71,203,6,Table S12,All serious adverse events through the end of follow-up (180 days).,10.1056/NEJMoa2313472
+sae,Serious adverse events,EMMA-CAN (Shankar et al. 2026),8,93,5,93,3,Table 3,All serious adverse events.,10.1001/jama.2026.4910
+sae,Serious adverse events,EMPROTECT (Shotar et al. 2025),36,171,32,171,6,Table 3,All serious adverse events; safety denominators 171/171.,10.1001/jama.2025.7583
+sae,Serious adverse events,MAGIC-MT (Liu et al. 2024),24,360,42,362,3,Table 3; Table S7,All serious adverse events; these include repeat or rescue surgery.,10.1056/NEJMoa2401201
+sae,Serious adverse events,MEMBRANE (Kellner et al. 2026),51,181,60,190,6,Results; eTable 11,All serious adverse events.,10.1001/jamaneurol.2026.1542
+sae,Serious adverse events,STEM (Fiorella et al. 2024),60,144,71,166,6,Tables S5-S6,"All serious adverse events, safety population.",10.1056/NEJMoa2409845
+complications,Procedure-related complications (descriptive only),Bambini Manzato et al. 2025,1,33,2,43,3,Results (MMAE); Table 2 (control),MMAE: femoral pseudoaneurysm. Control: post-surgical seizures.,10.1007/s00234-025-03632-y
+complications,Procedure-related complications (descriptive only),EMBOLISE (Davies et al. 2024),3,197,NR,203,3,Results; Table S12,MMAE: two embolisation-related strokes and one intracranial artery dissection (patient overlap not reported). Control-arm patient-level total not reported.,10.1056/NEJMoa2313472
+complications,Procedure-related complications (descriptive only),EMMA-CAN (Shankar et al. 2026),3,93,2,93,3,eTable 9 (MMAE); eTable 8 (control),"MMAE: groin haematoma. Control: serious events adjudicated as surgery-related (cranial infection, post-craniotomy seizure).",10.1001/jama.2026.4910
+complications,Procedure-related complications (descriptive only),MAGIC-MT (Liu et al. 2024),3,360,4,362,3,Table 3,Embolisation-related (MMAE) and burr-hole surgery-related (control) complications.,10.1056/NEJMoa2401201
+complications,Procedure-related complications (descriptive only),MEMBRANE (Kellner et al. 2026),6,181,NR,190,6,eTable 11,Device- or procedure-related events in the endovascular categories; control arm not reported.,10.1001/jamaneurol.2026.1542
+complications,Procedure-related complications (descriptive only),Ng et al. 2020,1,21,1,25,3,Results,MMAE: groin haematoma. Control: acute re-bleed on drain removal.,10.1136/neurintsurg-2019-015421
+complications,Procedure-related complications (descriptive only),Tavakkoli et al. 2025 (Preprint),0,22,1,23,3,Table 2,Control: subdural empyema. Urinary tract infections and one death attributed to cSDH care are outside the listed categories.,10.1101/2025.04.28.25323504
+complications,Procedure-related complications (descriptive only),Debs et al. 2024,0,17,NR,18,,Results,No embolisation-related complications; control-arm surgical complications not reported.,10.1016/j.jocn.2024.110783
+complications,Procedure-related complications (descriptive only),EMPROTECT (Shotar et al. 2025),3,171,4,171,6,Results; Table 3,"MMAE: MCA occlusion during navigation, transient hemiparesis, transient aphasia. Control: subdural empyema.",10.1001/jama.2025.7583
+complications,Procedure-related complications (descriptive only),Lam et al. 2023,0,16,0,19,3,Table 4,No complications in either arm.,10.25259/SNI_208_2023
