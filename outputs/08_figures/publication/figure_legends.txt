@@ -1,0 +1,53 @@
+FIGURE LEGENDS
+Generated 2026-12-02 17:08 WAT
+
+Figure 2. Haematoma recurrence. (A) Frequentist random-effects forest plot; squares are scaled
+to the random-effects weight, the diamond is the pooled estimate and the bar beneath it is the
+prediction interval. Arrows mark confidence intervals extending beyond the plotted axis. (B)
+Bayesian forest plot. Primary binomial-normal hierarchical model with a vague prior on the
+pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on between-trial
+heterogeneity, tau ~ log-N(-1.050, 0.855^2). (C) Posterior density of the pooled log odds
+ratio under the vague (primary), sceptical and alternative-heterogeneity priors, with the 95%
+credible interval of the primary model shaded and the null (OR = 1) marked. Pooled OR 0.41
+(95% CrI 0.28-0.57); P(OR < 0.75) = 99.9%.
+
+Figure 3. Functional independence (mRS 0-2). (A) Frequentist random-effects forest plot;
+squares are scaled to the random-effects weight, the diamond is the pooled estimate and the
+bar beneath it is the prediction interval. Arrows mark confidence intervals extending beyond
+the plotted axis. (B) Bayesian forest plot. Primary binomial-normal hierarchical model with a
+vague prior on the pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on
+between-trial heterogeneity, tau ~ log-N(-1.385, 0.865^2). (C) Posterior density of the pooled
+log odds ratio under the vague (primary), sceptical and alternative-heterogeneity priors, with
+the 95% credible interval of the primary model shaded and the null (OR = 1) marked. Pooled OR
+1.03 (95% CrI 0.75-1.41); P(OR > 1) = 58.6%.
+
+Figure 4. All-cause mortality. (A) Frequentist random-effects forest plot; squares are scaled
+to the random-effects weight, the diamond is the pooled estimate and the bar beneath it is the
+prediction interval. Arrows mark confidence intervals extending beyond the plotted axis. (B)
+Bayesian forest plot. Primary binomial-normal hierarchical model with a vague prior on the
+pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on between-trial
+heterogeneity, tau ~ log-N(-2.085, 0.775^2). (C) Posterior density of the pooled log odds
+ratio under the vague (primary), sceptical and alternative-heterogeneity priors, with the 95%
+credible interval of the primary model shaded and the null (OR = 1) marked. Pooled OR 0.74
+(95% CrI 0.48-1.12); P(OR < 0.75) = 52.0%.
+
+Figure 5. Reoperation or rescue surgery. (A) Frequentist random-effects forest plot; squares
+are scaled to the random-effects weight, the diamond is the pooled estimate and the bar
+beneath it is the prediction interval. Arrows mark confidence intervals extending beyond the
+plotted axis. (B) Bayesian forest plot. Primary binomial-normal hierarchical model with a
+vague prior on the pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on
+between-trial heterogeneity, tau ~ log-N(-1.050, 0.855^2). (C) Posterior density of the pooled
+log odds ratio under the vague (primary), sceptical and alternative-heterogeneity priors, with
+the 95% credible interval of the primary model shaded and the null (OR = 1) marked. Pooled OR
+0.35 (95% CrI 0.24-0.49); P(OR < 0.75) = >99.9%.
+
+Figure 6. Serious adverse events. (A) Frequentist random-effects forest plot; squares are
+scaled to the random-effects weight, the diamond is the pooled estimate and the bar beneath it
+is the prediction interval. Arrows mark confidence intervals extending beyond the plotted
+axis. (B) Bayesian forest plot. Primary binomial-normal hierarchical model with a vague prior
+on the pooled log odds ratio, mu ~ N(0, 2^2), and the Turner empirical prior on between-trial
+heterogeneity, tau ~ log-N(-1.050, 0.855^2). (C) Posterior density of the pooled log odds
+ratio under the vague (primary), sceptical and alternative-heterogeneity priors, with the 95%
+credible interval of the primary model shaded and the null (OR = 1) marked. Pooled OR 0.90
+(95% CrI 0.67-1.23); P(OR < 1.25) = 97.9%.
+

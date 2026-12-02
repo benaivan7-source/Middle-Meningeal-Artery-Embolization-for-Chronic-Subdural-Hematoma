@@ -1,0 +1,72 @@
+--- HEADER ---
+Outcome: All-cause mortality
+Generated: 2026-12-02 16:42:04 WAT
+Seed: 20261201
+Primary model: binomial-normal hierarchical, brms/Stan
+Primary prior on mu: Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates.
+Trials: 11 | Participants: 2735
+
+--- SAMPLER ---
+chains=4 iter=6000 warmup=2000 thin=1 post-warmup draws=16000
+max Rhat=1.0011 min bulk ESS=6606 min tail ESS=6748
+divergent transitions=0 adapt_delta=0.995
+
+--- FREQUENTIST ---
+Mantel-Haenszel common effect, no continuity correction: OR 0.756 (0.520 to 1.100)
+REML + Hartung-Knapp: OR 0.774 (0.412 to 1.457)
+Continuity correction applied to the above REML model: add=0.5 to=only0 drop00=TRUE
+I2 = 36.8%
+Prediction interval (V): 0.226 to 2.651
+tau2 REML/DL/PM: 0.2238 / 0.2551 / 0.2916
+
+--- BAYESIAN PRIMARY ---
+OR 0.742 (95% CrI 0.477 to 1.124)
+tau (median) = 0.166
+Posterior predictive interval for a new trial: 0.348 to 1.514
+
+--- POSTERIOR PROBABILITIES ---
+P(OR<1) = 0.9222
+P(OR<0.75) = 0.5198  [pre-specified]
+P(OR<0.50) = 0.0386
+P(OR>1.25) = 0.0083
+P(ROPE 0.90-1.11) = 0.1534
+
+--- BAYES FACTORS ---
+BF10 reported = 0.294 (bridge sampling)
+BF10 (bridge sampling) = 0.294; percentage error alt 1%, null 1%
+BF10 (Savage-Dickey, logspline) = 0.290
+prior density at null = 0.19947
+posterior density at null = 0.68846
+
+--- BF ROBUSTNESS CURVE ---
+prior SD 0.25 -> BF10 1.142 (bridge_sampling)
+prior SD 0.5 -> BF10 0.906 (bridge_sampling)
+prior SD 0.75 -> BF10 0.714 (bridge_sampling)
+prior SD 1 -> BF10 0.557 (bridge_sampling)
+prior SD 1.5 -> BF10 0.380 (bridge_sampling)
+prior SD 2 -> BF10 0.293 (bridge_sampling)
+
+--- PRIOR SENSITIVITY ---
+vague | N(0.00, 2.00^2) | tau turner | OR 0.742 (0.477 to 1.124)  [PRIMARY]
+sceptical | N(0.00, 0.50^2) | tau turner | OR 0.775 (0.526 to 1.138)
+halfcauchy | N(0.00, 2.00^2) | tau halfcauchy | OR 0.712 (0.355 to 1.253)
+enthusiastic | N(-0.70, 0.50^2) | tau turner | OR 0.695 (0.459 to 1.019)
+
+--- LEAVE-ONE-OUT (BNHM) ---
+omit Bambini Manzato et al. 2025 (k=10): OR 0.759 (0.476 to 1.176); key P=0.4784
+omit EMBOLISE (Davies et al. 2024) (k=10): OR 0.646 (0.400 to 1.010); key P=0.7431
+omit EMMA-CAN (Shankar et al. 2026) (k=10): OR 0.683 (0.429 to 1.047); key P=0.6668
+omit EMPROTECT (Shotar et al. 2025) (k=10): OR 0.751 (0.446 to 1.208); key P=0.4985
+omit Lam et al. 2023 (k=10): OR 0.741 (0.482 to 1.130); key P=0.5207
+omit MAGIC-MT (Liu et al. 2024) (k=10): OR 0.817 (0.523 to 1.249); key P=0.3468
+omit MEMBRANE (Kellner et al. 2026) (k=10): OR 0.851 (0.528 to 1.348); key P=0.2955
+omit Ng et al. 2020 (k=10): OR 0.754 (0.484 to 1.144); key P=0.4907
+omit STEM (Fiorella et al. 2024) (k=10): OR 0.643 (0.401 to 1.012); key P=0.7506
+omit Tavakkoli et al. 2025 (Preprint) (k=10): OR 0.812 (0.533 to 1.237); key P=0.3515
+omit OTEMACS (Ng et al. 2026) (k=10): OR 0.710 (0.439 to 1.103); key P=0.6031
+
+--- RoB SENSITIVITY (BNHM) ---
+exclude_high (k=9): OR 0.829 (0.536 to 1.270); key P=0.3146
+low_only (k=7): OR 0.967 (0.582 to 1.583); key P=0.1563
+
+--- END ---

@@ -1,0 +1,202 @@
+outcome,model,quantity,value,lower,upper,scale,note
+Haematoma recurrence,frequentist_MH_no_CC,pooled_OR,0.4386,0.3481,0.5525,OR,"Mantel-Haenszel common effect, no continuity correction"
+Haematoma recurrence,frequentist_REML_HK,pooled_OR,0.4424,0.3226,0.6068,OR,REML + Hartung-Knapp; CC add=0.5 to=only0 drop00=TRUE
+Haematoma recurrence,frequentist_REML_HK,I2,19.0753,NA,NA,percent,
+Haematoma recurrence,frequentist_REML_HK,prediction_interval,NA,0.2492,0.7857,OR,meta method.predict = V
+Haematoma recurrence,frequentist_REML_HK,tau2_REML,0.0486,NA,NA,log-OR,
+Haematoma recurrence,frequentist_REML_HK,tau2_DL,0.0473,NA,NA,log-OR,
+Haematoma recurrence,frequentist_REML_HK,tau2_PM,0.051,NA,NA,log-OR,
+Haematoma recurrence,frequentist_REML_HK,egger_p,0.1534,NA,NA,p-value,
+Haematoma recurrence,BNHM_vague,pooled_OR,0.4096,0.2754,0.5658,OR,
+Haematoma recurrence,BNHM_vague,tau,0.3013,0.0715,0.7661,log-OR,
+Haematoma recurrence,BNHM_vague,posterior_predictive_OR,0.4145,0.162,0.9296,OR,
+Haematoma recurrence,BNHM_vague,P(OR<1),0.9998,NA,NA,probability,
+Haematoma recurrence,BNHM_vague,P(OR<0.75),0.999,NA,NA,probability,pre-specified headline threshold
+Haematoma recurrence,BNHM_vague,P(OR<0.50),0.8922,NA,NA,probability,
+Haematoma recurrence,BNHM_vague,P(OR>1.25),1e-4,NA,NA,probability,
+Haematoma recurrence,BNHM_vague,P(ROPE 0.90-1.11),1e-4,NA,NA,probability,
+Haematoma recurrence,BNHM_vague,control_risk_per_1000,200.6056,NA,NA,per 1000,
+Haematoma recurrence,BNHM_vague,MMAE_risk_per_1000,93.2128,64.6436,124.3295,per 1000,
+Haematoma recurrence,BNHM_vague,absolute_difference_per_1000,-107.3928,-135.962,-76.2761,per 1000,
+Haematoma recurrence,BNHM_vague,BF10_savage_dickey,747.701,NA,NA,ratio,UNRELIABLE: null in the far tail of the posterior; quote bridge sampling
+Haematoma recurrence,BNHM_vague,BF10_bridge_sampling,946.1606,NA,NA,ratio,"reported value; percentage error alt 1%, null 1%"
+Haematoma recurrence,BNHM_sceptical,pooled_OR,0.4459,0.3237,0.612,OR,"N(0.00, 0.50^2)"
+Haematoma recurrence,BNHM_halfcauchy,pooled_OR,0.4114,0.2696,0.5685,OR,"N(0.00, 2.00^2)"
+Haematoma recurrence,BNHM_enthusiastic,pooled_OR,0.4163,0.2912,0.5657,OR,"N(-0.70, 0.50^2)"
+Haematoma recurrence,NNHM_sensitivity,pooled_OR,0.4424,0.3334,0.5872,OR,"normal-normal on the log-odds scale, k=13 of 13; sensitivity only"
+Haematoma recurrence,BNHM_leave_one_out,omit_Bambini Manzato et al. 2025,0.414,0.2752,0.574,OR,k=12; key P=0.9990
+Haematoma recurrence,BNHM_leave_one_out,omit_EMBOLISE (Davies et al. 2024),0.4118,0.2618,0.5782,OR,k=12; key P=0.9988
+Haematoma recurrence,BNHM_leave_one_out,omit_EMMA-CAN (Shankar et al. 2026),0.4629,0.3301,0.6168,OR,k=12; key P=0.9991
+Haematoma recurrence,BNHM_leave_one_out,omit_EMPROTECT (Shotar et al. 2025),0.3793,0.2448,0.5378,OR,k=12; key P=0.9991
+Haematoma recurrence,BNHM_leave_one_out,omit_Lam et al. 2023,0.4199,0.2857,0.5782,OR,k=12; key P=0.9988
+Haematoma recurrence,BNHM_leave_one_out,omit_MAGIC-MT (Liu et al. 2024),0.3792,0.2479,0.5356,OR,k=12; key P=0.9989
+Haematoma recurrence,BNHM_leave_one_out,omit_MEMBRANE (Kellner et al. 2026),0.399,0.2485,0.5737,OR,k=12; key P=0.9986
+Haematoma recurrence,BNHM_leave_one_out,omit_Ng et al. 2020,0.4047,0.2681,0.5558,OR,k=12; key P=0.9996
+Haematoma recurrence,BNHM_leave_one_out,omit_STEM (Fiorella et al. 2024),0.4256,0.2676,0.6033,OR,k=12; key P=0.9984
+Haematoma recurrence,BNHM_leave_one_out,omit_Tavakkoli et al. 2025 (Preprint),0.4175,0.2829,0.5755,OR,k=12; key P=0.9996
+Haematoma recurrence,BNHM_leave_one_out,omit_Debs et al. 2024,0.4275,0.2931,0.5879,OR,k=12; key P=0.9992
+Haematoma recurrence,BNHM_leave_one_out,omit_G-MEMBRANE (Goelz et al. 2026),0.3959,0.256,0.5544,OR,k=12; key P=0.9997
+Haematoma recurrence,BNHM_leave_one_out,omit_OTEMACS (Ng et al. 2026),0.3912,0.2484,0.5637,OR,k=12; key P=0.9988
+Haematoma recurrence,BNHM_risk_of_bias,exclude_high,0.4151,0.2766,0.5825,OR,k=9; key P=0.9981
+Haematoma recurrence,BNHM_risk_of_bias,low_only,0.3767,0.2094,0.6054,OR,k=7; key P=0.9955
+Reoperation or rescue surgery,frequentist_MH_no_CC,pooled_OR,0.3554,0.2609,0.4842,OR,"Mantel-Haenszel common effect, no continuity correction"
+Reoperation or rescue surgery,frequentist_REML_HK,pooled_OR,0.3681,0.289,0.4689,OR,REML + Hartung-Knapp; CC add=0.5 to=only0 drop00=TRUE
+Reoperation or rescue surgery,frequentist_REML_HK,I2,0,NA,NA,percent,
+Reoperation or rescue surgery,frequentist_REML_HK,prediction_interval,NA,0.2598,0.5216,OR,meta method.predict = V
+Reoperation or rescue surgery,frequentist_REML_HK,tau2_REML,0,NA,NA,log-OR,
+Reoperation or rescue surgery,frequentist_REML_HK,tau2_DL,0,NA,NA,log-OR,
+Reoperation or rescue surgery,frequentist_REML_HK,tau2_PM,0,NA,NA,log-OR,
+Reoperation or rescue surgery,frequentist_REML_HK,egger_p,0.5113,NA,NA,p-value,
+Reoperation or rescue surgery,BNHM_vague,pooled_OR,0.3503,0.2417,0.4919,OR,
+Reoperation or rescue surgery,BNHM_vague,tau,0.193,0.0483,0.5526,log-OR,
+Reoperation or rescue surgery,BNHM_vague,posterior_predictive_OR,0.3496,0.1826,0.6571,OR,
+Reoperation or rescue surgery,BNHM_vague,P(OR<1),1,NA,NA,probability,
+Reoperation or rescue surgery,BNHM_vague,P(OR<0.75),1,NA,NA,probability,pre-specified headline threshold
+Reoperation or rescue surgery,BNHM_vague,P(OR<0.50),0.9796,NA,NA,probability,
+Reoperation or rescue surgery,BNHM_vague,P(OR>1.25),0,NA,NA,probability,
+Reoperation or rescue surgery,BNHM_vague,P(ROPE 0.90-1.11),0,NA,NA,probability,
+Reoperation or rescue surgery,BNHM_vague,control_risk_per_1000,119.4255,NA,NA,per 1000,
+Reoperation or rescue surgery,BNHM_vague,MMAE_risk_per_1000,45.3558,31.741,62.5447,per 1000,
+Reoperation or rescue surgery,BNHM_vague,absolute_difference_per_1000,-74.0698,-87.6846,-56.8808,per 1000,
+Reoperation or rescue surgery,BNHM_vague,BF10_savage_dickey,172490.3312,NA,NA,ratio,UNRELIABLE: null in the far tail of the posterior; quote bridge sampling
+Reoperation or rescue surgery,BNHM_vague,BF10_bridge_sampling,7279.5977,NA,NA,ratio,"reported value; percentage error alt 1%, null 1%"
+Reoperation or rescue surgery,BNHM_sceptical,pooled_OR,0.39,0.2795,0.5454,OR,"N(0.00, 0.50^2)"
+Reoperation or rescue surgery,BNHM_halfcauchy,pooled_OR,0.3499,0.2441,0.4965,OR,"N(0.00, 2.00^2)"
+Reoperation or rescue surgery,BNHM_enthusiastic,pooled_OR,0.3618,0.2568,0.5003,OR,"N(-0.70, 0.50^2)"
+Reoperation or rescue surgery,NNHM_sensitivity,pooled_OR,0.3681,0.2699,0.502,OR,"normal-normal on the log-odds scale, k=12 of 12; sensitivity only"
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_EMMA-CAN (Shankar et al. 2026),0.3344,0.2267,0.4801,OR,k=11; key P=1.0000
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_EMPROTECT (Shotar et al. 2025),0.3344,0.2249,0.4873,OR,k=11; key P=1.0000
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_Lam et al. 2023,0.3581,0.2485,0.5045,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_MEMBRANE (Kellner et al. 2026),0.3473,0.2314,0.5077,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_Ng et al. 2020,0.344,0.238,0.4889,OR,k=11; key P=1.0000
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_STEM (Fiorella et al. 2024),0.376,0.2472,0.5494,OR,k=11; key P=0.9997
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_Debs et al. 2024,0.3647,0.2508,0.5268,OR,k=11; key P=0.9998
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_Bambini Manzato et al. 2025,0.3511,0.2399,0.4984,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_EMBOLISE (Davies et al. 2024),0.3465,0.233,0.5052,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_MAGIC-MT (Liu et al. 2024),0.3308,0.2195,0.4854,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_OTEMACS (Ng et al. 2026),0.3496,0.2348,0.5139,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_leave_one_out,omit_G-MEMBRANE (Goelz et al. 2026),0.3587,0.249,0.5171,OR,k=11; key P=0.9999
+Reoperation or rescue surgery,BNHM_risk_of_bias,exclude_high,0.3693,0.2551,0.5311,OR,k=9; key P=0.9999
+Reoperation or rescue surgery,BNHM_risk_of_bias,low_only,0.3732,0.2373,0.5801,OR,k=7; key P=0.9976
+Functional independence (mRS 0-2),frequentist_MH_no_CC,pooled_OR,1.0307,0.7937,1.3386,OR,"Mantel-Haenszel common effect, no continuity correction"
+Functional independence (mRS 0-2),frequentist_REML_HK,pooled_OR,1.0313,0.8176,1.3008,OR,REML + Hartung-Knapp; CC add=0.5 to=only0 drop00=TRUE
+Functional independence (mRS 0-2),frequentist_REML_HK,I2,0,NA,NA,percent,
+Functional independence (mRS 0-2),frequentist_REML_HK,prediction_interval,NA,0.7313,1.4545,OR,meta method.predict = V
+Functional independence (mRS 0-2),frequentist_REML_HK,tau2_REML,0,NA,NA,log-OR,
+Functional independence (mRS 0-2),frequentist_REML_HK,tau2_DL,0,NA,NA,log-OR,
+Functional independence (mRS 0-2),frequentist_REML_HK,tau2_PM,0,NA,NA,log-OR,
+Functional independence (mRS 0-2),BNHM_vague,pooled_OR,1.0318,0.7526,1.4055,OR,
+Functional independence (mRS 0-2),BNHM_vague,tau,0.151,0.0367,0.4762,log-OR,
+Functional independence (mRS 0-2),BNHM_vague,posterior_predictive_OR,1.0303,0.6051,1.784,OR,
+Functional independence (mRS 0-2),BNHM_vague,P(OR>1),0.5859,NA,NA,probability,pre-specified headline threshold
+Functional independence (mRS 0-2),BNHM_vague,P(OR>1.25),0.1075,NA,NA,probability,
+Functional independence (mRS 0-2),BNHM_vague,P(OR>1.50),0.0106,NA,NA,probability,
+Functional independence (mRS 0-2),BNHM_vague,P(OR<0.75),0.0239,NA,NA,probability,
+Functional independence (mRS 0-2),BNHM_vague,P(ROPE 0.90-1.11),0.4976,NA,NA,probability,
+Functional independence (mRS 0-2),BNHM_vague,control_risk_per_1000,842.2247,NA,NA,per 1000,
+Functional independence (mRS 0-2),BNHM_vague,MMAE_risk_per_1000,846.335,800.6895,882.3922,per 1000,
+Functional independence (mRS 0-2),BNHM_vague,absolute_difference_per_1000,4.1102,-41.5353,40.1674,per 1000,
+Functional independence (mRS 0-2),BNHM_vague,BF10_savage_dickey,0.0794,NA,NA,ratio,posterior density at null via logspline
+Functional independence (mRS 0-2),BNHM_vague,BF10_bridge_sampling,0.0795,NA,NA,ratio,"reported value; percentage error alt 0%, null 0%"
+Functional independence (mRS 0-2),BNHM_sceptical,pooled_OR,1.026,0.7574,1.3891,OR,"N(0.00, 0.50^2)"
+Functional independence (mRS 0-2),BNHM_halfcauchy,pooled_OR,1.0268,0.7363,1.4312,OR,"N(0.00, 2.00^2)"
+Functional independence (mRS 0-2),BNHM_enthusiastic,pooled_OR,1.092,0.814,1.5136,OR,"N(0.70, 0.50^2)"
+Functional independence (mRS 0-2),NNHM_sensitivity,pooled_OR,1.0313,0.7935,1.3404,OR,"normal-normal on the log-odds scale, k=6 of 6; sensitivity only"
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_EMBOLISE (Davies et al. 2024),1.0877,0.7542,1.5689,OR,k=5; key P=0.6797
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_EMMA-CAN (Shankar et al. 2026),1.0919,0.776,1.5519,OR,k=5; key P=0.7009
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_MAGIC-MT (Liu et al. 2024),0.9965,0.6821,1.4468,OR,k=5; key P=0.4925
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_MEMBRANE (Kellner et al. 2026),0.9813,0.6809,1.4361,OR,k=5; key P=0.4588
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_Debs et al. 2024,1.0213,0.7295,1.4276,OR,k=5; key P=0.5508
+Functional independence (mRS 0-2),BNHM_leave_one_out,omit_OTEMACS (Ng et al. 2026),0.996,0.6934,1.4303,OR,k=5; key P=0.4908
+Functional independence (mRS 0-2),BNHM_risk_of_bias,exclude_high,1.0213,0.7295,1.4276,OR,k=5; key P=0.5508
+Functional independence (mRS 0-2),BNHM_risk_of_bias,low_only,0.9159,0.5733,1.4788,OR,k=3; key P=0.3468
+All-cause mortality,frequentist_MH_no_CC,pooled_OR,0.7562,0.52,1.0996,OR,"Mantel-Haenszel common effect, no continuity correction"
+All-cause mortality,frequentist_REML_HK,pooled_OR,0.7743,0.4115,1.4571,OR,REML + Hartung-Knapp; CC add=0.5 to=only0 drop00=TRUE
+All-cause mortality,frequentist_REML_HK,I2,36.7821,NA,NA,percent,
+All-cause mortality,frequentist_REML_HK,prediction_interval,NA,0.2262,2.651,OR,meta method.predict = V
+All-cause mortality,frequentist_REML_HK,tau2_REML,0.2238,NA,NA,log-OR,
+All-cause mortality,frequentist_REML_HK,tau2_DL,0.2551,NA,NA,log-OR,
+All-cause mortality,frequentist_REML_HK,tau2_PM,0.2916,NA,NA,log-OR,
+All-cause mortality,frequentist_REML_HK,egger_p,0.4711,NA,NA,p-value,
+All-cause mortality,BNHM_vague,pooled_OR,0.7423,0.4765,1.1241,OR,
+All-cause mortality,BNHM_vague,tau,0.1659,0.0303,0.7138,log-OR,
+All-cause mortality,BNHM_vague,posterior_predictive_OR,0.7434,0.3482,1.5141,OR,
+All-cause mortality,BNHM_vague,P(OR<1),0.9222,NA,NA,probability,
+All-cause mortality,BNHM_vague,P(OR<0.75),0.5198,NA,NA,probability,pre-specified headline threshold
+All-cause mortality,BNHM_vague,P(OR<0.50),0.0386,NA,NA,probability,
+All-cause mortality,BNHM_vague,P(OR>1.25),0.0082,NA,NA,probability,
+All-cause mortality,BNHM_vague,P(ROPE 0.90-1.11),0.1534,NA,NA,probability,
+All-cause mortality,BNHM_vague,control_risk_per_1000,48.9914,NA,NA,per 1000,
+All-cause mortality,BNHM_vague,MMAE_risk_per_1000,36.8311,23.959,54.7407,per 1000,
+All-cause mortality,BNHM_vague,absolute_difference_per_1000,-12.1603,-25.0324,5.7493,per 1000,
+All-cause mortality,BNHM_vague,BF10_savage_dickey,0.2897,NA,NA,ratio,posterior density at null via logspline
+All-cause mortality,BNHM_vague,BF10_bridge_sampling,0.294,NA,NA,ratio,"reported value; percentage error alt 1%, null 1%"
+All-cause mortality,BNHM_sceptical,pooled_OR,0.7747,0.5256,1.1384,OR,"N(0.00, 0.50^2)"
+All-cause mortality,BNHM_halfcauchy,pooled_OR,0.712,0.3555,1.2526,OR,"N(0.00, 2.00^2)"
+All-cause mortality,BNHM_enthusiastic,pooled_OR,0.6951,0.4594,1.0186,OR,"N(-0.70, 0.50^2)"
+All-cause mortality,NNHM_sensitivity,pooled_OR,0.7743,0.4573,1.3111,OR,"normal-normal on the log-odds scale, k=10 of 11; sensitivity only"
+All-cause mortality,BNHM_leave_one_out,omit_Bambini Manzato et al. 2025,0.7587,0.4762,1.1765,OR,k=10; key P=0.4784
+All-cause mortality,BNHM_leave_one_out,omit_EMBOLISE (Davies et al. 2024),0.6462,0.4002,1.0099,OR,k=10; key P=0.7431
+All-cause mortality,BNHM_leave_one_out,omit_EMMA-CAN (Shankar et al. 2026),0.6834,0.4293,1.047,OR,k=10; key P=0.6668
+All-cause mortality,BNHM_leave_one_out,omit_EMPROTECT (Shotar et al. 2025),0.751,0.4458,1.208,OR,k=10; key P=0.4985
+All-cause mortality,BNHM_leave_one_out,omit_Lam et al. 2023,0.7414,0.4821,1.1302,OR,k=10; key P=0.5207
+All-cause mortality,BNHM_leave_one_out,omit_MAGIC-MT (Liu et al. 2024),0.8168,0.5233,1.2491,OR,k=10; key P=0.3468
+All-cause mortality,BNHM_leave_one_out,omit_MEMBRANE (Kellner et al. 2026),0.8507,0.5278,1.3477,OR,k=10; key P=0.2955
+All-cause mortality,BNHM_leave_one_out,omit_Ng et al. 2020,0.7539,0.4842,1.144,OR,k=10; key P=0.4907
+All-cause mortality,BNHM_leave_one_out,omit_STEM (Fiorella et al. 2024),0.6428,0.4008,1.0117,OR,k=10; key P=0.7506
+All-cause mortality,BNHM_leave_one_out,omit_Tavakkoli et al. 2025 (Preprint),0.8125,0.5329,1.2373,OR,k=10; key P=0.3515
+All-cause mortality,BNHM_leave_one_out,omit_OTEMACS (Ng et al. 2026),0.7098,0.4385,1.1032,OR,k=10; key P=0.6031
+All-cause mortality,BNHM_risk_of_bias,exclude_high,0.8293,0.5358,1.2701,OR,k=9; key P=0.3146
+All-cause mortality,BNHM_risk_of_bias,low_only,0.9669,0.5824,1.5833,OR,k=7; key P=0.1563
+Serious adverse events,frequentist_MH_no_CC,pooled_OR,0.8939,0.729,1.0961,OR,"Mantel-Haenszel common effect, no continuity correction"
+Serious adverse events,frequentist_REML_HK,pooled_OR,0.896,0.6723,1.1939,OR,REML + Hartung-Knapp; CC add=0.5 to=only0 drop00=TRUE
+Serious adverse events,frequentist_REML_HK,I2,12.0827,NA,NA,percent,
+Serious adverse events,frequentist_REML_HK,prediction_interval,NA,0.6845,1.1728,OR,meta method.predict = V
+Serious adverse events,frequentist_REML_HK,tau2_REML,0,NA,NA,log-OR,
+Serious adverse events,frequentist_REML_HK,tau2_DL,0.0094,NA,NA,log-OR,
+Serious adverse events,frequentist_REML_HK,tau2_PM,0.0116,NA,NA,log-OR,
+Serious adverse events,BNHM_vague,pooled_OR,0.9023,0.6702,1.2299,OR,
+Serious adverse events,BNHM_vague,tau,0.1971,0.0496,0.5995,log-OR,
+Serious adverse events,BNHM_vague,posterior_predictive_OR,0.8987,0.4751,1.6976,OR,
+Serious adverse events,BNHM_vague,P(OR<1),0.7711,NA,NA,probability,
+Serious adverse events,BNHM_vague,P(OR<1.25),0.9789,NA,NA,probability,pre-specified headline threshold
+Serious adverse events,BNHM_vague,P(OR>1.25),0.0211,NA,NA,probability,
+Serious adverse events,BNHM_vague,P(ROPE 0.90-1.11),0.4281,NA,NA,probability,
+Serious adverse events,BNHM_vague,control_risk_per_1000,237.1308,NA,NA,per 1000,
+Serious adverse events,BNHM_vague,MMAE_risk_per_1000,219.0373,172.4188,276.5675,per 1000,
+Serious adverse events,BNHM_vague,absolute_difference_per_1000,-18.0935,-64.712,39.4367,per 1000,
+Serious adverse events,BNHM_vague,BF10_savage_dickey,0.0948,NA,NA,ratio,posterior density at null via logspline
+Serious adverse events,BNHM_vague,BF10_bridge_sampling,0.0979,NA,NA,ratio,"reported value; percentage error alt 1%, null 1%"
+Serious adverse events,BNHM_sceptical,pooled_OR,0.9079,0.6939,1.2125,OR,"N(0.00, 0.50^2)"
+Serious adverse events,BNHM_halfcauchy,pooled_OR,0.8972,0.6687,1.2304,OR,"N(0.00, 2.00^2)"
+Serious adverse events,BNHM_cautious,pooled_OR,0.9584,0.7294,1.3574,OR,"N(0.70, 0.50^2)"
+Serious adverse events,NNHM_sensitivity,pooled_OR,0.896,0.7297,1.1001,OR,"normal-normal on the log-odds scale, k=6 of 6; sensitivity only"
+Serious adverse events,BNHM_leave_one_out,omit_EMBOLISE (Davies et al. 2024),0.8864,0.6122,1.3215,OR,k=5; key P=0.9614
+Serious adverse events,BNHM_leave_one_out,omit_EMMA-CAN (Shankar et al. 2026),0.8728,0.6325,1.1962,OR,k=5; key P=0.9841
+Serious adverse events,BNHM_leave_one_out,omit_EMPROTECT (Shotar et al. 2025),0.8593,0.609,1.2357,OR,k=5; key P=0.9775
+Serious adverse events,BNHM_leave_one_out,omit_MAGIC-MT (Liu et al. 2024),0.9942,0.73740000000000006,1.3781,OR,k=5; key P=0.9282
+Serious adverse events,BNHM_leave_one_out,omit_MEMBRANE (Kellner et al. 2026),0.9148,0.6368,1.3713,OR,k=5; key P=0.9498
+Serious adverse events,BNHM_leave_one_out,omit_STEM (Fiorella et al. 2024),0.8907,0.6154,1.335,OR,k=5; key P=0.9584
+Serious adverse events,BNHM_risk_of_bias,exclude_high,0.9023,0.6702,1.2299,OR,k=6; key P=0.9789
+Serious adverse events,BNHM_risk_of_bias,low_only,0.9148,0.6368,1.3713,OR,k=5; key P=0.9498
+Haematoma recurrence,metareg_definition_class_turner,ROR_definition_class: symptomatic / adjudicated vs composite / intervention-based,0.4238,0.1702,1.0634,ROR,reference category: composite / intervention-based | trials per level: composite / intervention-based (k=10); symptomatic / adjudicated (k=3) | tau prior: Turner empirical log-normal prior on tau
+Haematoma recurrence,metareg_definition_class_halfcauchy,ROR_definition_class: symptomatic / adjudicated vs composite / intervention-based,0.4183,0.1683,1.0548,ROR,"reference category: composite / intervention-based | trials per level: composite / intervention-based (k=10); symptomatic / adjudicated (k=3) | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_definition_class_exponential,ROR_definition_class: symptomatic / adjudicated vs composite / intervention-based,0.4164,0.1688,1.0354,ROR,reference category: composite / intervention-based | trials per level: composite / intervention-based (k=10); symptomatic / adjudicated (k=3) | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+Haematoma recurrence,metareg_Context_turner,ROR_Context: Mixed vs Adjunctive,1.1014,0.5658,2.1472,ROR,reference category: Adjunctive | trials per level: Adjunctive (k=9); Mixed (k=4) | tau prior: Turner empirical log-normal prior on tau
+Haematoma recurrence,metareg_Context_halfcauchy,ROR_Context: Mixed vs Adjunctive,1.0975,0.5575,2.2016,ROR,"reference category: Adjunctive | trials per level: Adjunctive (k=9); Mixed (k=4) | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_Context_exponential,ROR_Context: Mixed vs Adjunctive,1.0998000000000001,0.5607,2.1643,ROR,reference category: Adjunctive | trials per level: Adjunctive (k=9); Mixed (k=4) | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+Haematoma recurrence,metareg_Subgroup_turner,ROR_Subgroup: Liquid vs Particulate,0.6446,0.3039,1.3576,ROR,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Turner empirical log-normal prior on tau
+Haematoma recurrence,metareg_Subgroup_turner,ROR_Subgroup: Mixed vs Particulate,1.1611,0.3745,3.562,ROR,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Turner empirical log-normal prior on tau
+Haematoma recurrence,metareg_Subgroup_halfcauchy,ROR_Subgroup: Liquid vs Particulate,0.6515,0.317,1.3687,ROR,"reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_Subgroup_halfcauchy,ROR_Subgroup: Mixed vs Particulate,1.1698,0.3717,3.5411,ROR,"reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_Subgroup_exponential,ROR_Subgroup: Liquid vs Particulate,0.6487,0.3144,1.3692,ROR,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+Haematoma recurrence,metareg_Subgroup_exponential,ROR_Subgroup: Mixed vs Particulate,1.1639,0.3761,3.5674,ROR,reference category: Particulate | trials per level: Particulate (k=3); Liquid (k=9); Mixed (k=1) | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+Haematoma recurrence,metareg_follow_up_turner,ROR_follow_up: 3 vs 6,0.9459,0.4829,1.7908,ROR,reference category: 6 | trials per level: 6 (k=4); 3 (k=8) | tau prior: Turner empirical log-normal prior on tau
+Haematoma recurrence,metareg_follow_up_halfcauchy,ROR_follow_up: 3 vs 6,0.9469,0.4858,1.8257,ROR,"reference category: 6 | trials per level: 6 (k=4); 3 (k=8) | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_follow_up_exponential,ROR_follow_up: 3 vs 6,0.9491,0.4825,1.8132,ROR,reference category: 6 | trials per level: 6 (k=4); 3 (k=8) | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity
+Haematoma recurrence,metareg_thickness_mm_turner,ROR_thickness_mm: per 1 mm,1.0328,0.9381,1.1473,ROR,"continuous, mean-centred; ROR per 1 mm | k=11 | tau prior: Turner empirical log-normal prior on tau"
+Haematoma recurrence,metareg_thickness_mm_halfcauchy,ROR_thickness_mm: per 1 mm,1.0332,0.9402,1.1575,ROR,"continuous, mean-centred; ROR per 1 mm | k=11 | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_thickness_mm_exponential,ROR_thickness_mm: per 1 mm,1.033,0.9358,1.159,ROR,"continuous, mean-centred; ROR per 1 mm | k=11 | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity"
+Haematoma recurrence,metareg_anticoag_pct_turner,ROR_anticoag_pct: per 1 percentage points,1.001,0.9767,1.0281,ROR,"continuous, mean-centred; ROR per 1 percentage points | k=12 | tau prior: Turner empirical log-normal prior on tau"
+Haematoma recurrence,metareg_anticoag_pct_halfcauchy,ROR_anticoag_pct: per 1 percentage points,1.0008,0.9742,1.0302,ROR,"continuous, mean-centred; ROR per 1 percentage points | k=12 | tau prior: Half-Cauchy(0, 0.5) on tau; weakly informative"
+Haematoma recurrence,metareg_anticoag_pct_exponential,ROR_anticoag_pct: per 1 percentage points,1.0009,0.9755,1.03,ROR,"continuous, mean-centred; ROR per 1 percentage points | k=12 | tau prior: Exponential(2) on tau; concentrates prior mass on low between-trial heterogeneity"

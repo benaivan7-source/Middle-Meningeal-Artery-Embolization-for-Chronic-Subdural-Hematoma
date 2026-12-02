@@ -1,0 +1,2 @@
+prior,description,mu_prior,tau_prior,OR,lo,hi,key,bf10,bf10_method,bf10_savage_dickey,savage_dickey_resolved,primary
+enthusiastic,"Enthusiastic prior for benefit outcomes (mean -0.7 where lower is better, +0.7 for functional independence); cautious prior for safety outcomes (mean +0.7, expecting harm). Supplement only; its Bayes factors are prior artefacts.","N(-0.70, 0.50^2)",turner,0.36178504077379914,0.25684133885050087,0.5003409422173314,1,24867.447864763173,bridge_sampling,12248.329448079368,FALSE,FALSE

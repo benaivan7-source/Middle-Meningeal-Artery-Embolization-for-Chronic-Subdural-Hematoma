@@ -1,0 +1,14 @@
+author,event.e,n.e,event.c,n.c,follow_up,Subgroup,anticoag_pct,thickness_mm,definition_class,rob,registry_only,Context,study
+Bambini Manzato et al. 2025,1,24,4,32,3,Liquid,43.4,20.3,composite / intervention-based,Low,FALSE,Adjunctive,Bambini Manzato et al. 2025
+EMBOLISE (Davies et al. 2024),8,182,21,190,3,Liquid,38.5,21.5,composite / intervention-based,Low,FALSE,Adjunctive,EMBOLISE (Davies et al. 2024)
+EMMA-CAN (Shankar et al. 2026),4,93,26,93,3,Liquid,38.2,23.3,symptomatic / adjudicated,Low,FALSE,Adjunctive,EMMA-CAN (Shankar et al. 2026)
+EMPROTECT (Shotar et al. 2025),24,162,33,157,6,Particulate,69.3,22.5,composite / intervention-based,Low,FALSE,Adjunctive,EMPROTECT (Shotar et al. 2025)
+Lam et al. 2023,0,16,3,19,3,Liquid,20,21,composite / intervention-based,Low,FALSE,Adjunctive,Lam et al. 2023
+MAGIC-MT (Liu et al. 2024),24,360,36,362,3,Liquid,7.3,22.6,composite / intervention-based,Low,FALSE,Mixed,MAGIC-MT (Liu et al. 2024)
+MEMBRANE (Kellner et al. 2026),17,146,29,131,6,Liquid,NA,22.3,composite / intervention-based,Some concerns,FALSE,Mixed,MEMBRANE (Kellner et al. 2026)
+Ng et al. 2020,1,21,1,25,3,Particulate,39,NA,symptomatic / adjudicated,High,FALSE,Adjunctive,Ng et al. 2020
+STEM (Fiorella et al. 2024),16,120,43,129,6,Liquid,39.7,17.8,composite / intervention-based,Low,FALSE,Mixed,STEM (Fiorella et al. 2024)
+Tavakkoli et al. 2025 (Preprint),0,22,2,23,6,Particulate,57.8,21,symptomatic / adjudicated,High,FALSE,Mixed,Tavakkoli et al. 2025 (Preprint)
+Debs et al. 2024,1,17,7,18,NA,Liquid,37.1,22,composite / intervention-based,High,FALSE,Adjunctive,Debs et al. 2024
+G-MEMBRANE (Goelz et al. 2026),5,26,9,38,3,Mixed,40.6,NA,composite / intervention-based,High,FALSE,Adjunctive,G-MEMBRANE (Goelz et al. 2026)
+OTEMACS (Ng et al. 2026),36,110,51,104,3,Liquid,42.5,32.4,composite / intervention-based,Some concerns,FALSE,Adjunctive,OTEMACS (Ng et al. 2026)

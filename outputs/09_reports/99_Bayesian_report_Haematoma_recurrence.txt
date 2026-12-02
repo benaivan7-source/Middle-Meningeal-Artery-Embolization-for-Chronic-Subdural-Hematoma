@@ -1,0 +1,74 @@
+--- HEADER ---
+Outcome: Haematoma recurrence
+Generated: 2026-12-02 16:42:04 WAT
+Seed: 20261201
+Primary model: binomial-normal hierarchical, brms/Stan
+Primary prior on mu: Weakly informative reference prior. 95% prior mass OR 0.02-50.4; the likelihood dominates.
+Trials: 13 | Participants: 2620
+
+--- SAMPLER ---
+chains=4 iter=6000 warmup=2000 thin=1 post-warmup draws=16000
+max Rhat=1.0010 min bulk ESS=5190 min tail ESS=8651
+divergent transitions=0 adapt_delta=0.995
+
+--- FREQUENTIST ---
+Mantel-Haenszel common effect, no continuity correction: OR 0.439 (0.348 to 0.553)
+REML + Hartung-Knapp: OR 0.442 (0.323 to 0.607)
+Continuity correction applied to the above REML model: add=0.5 to=only0 drop00=TRUE
+I2 = 19.1%
+Prediction interval (V): 0.249 to 0.786
+tau2 REML/DL/PM: 0.0486 / 0.0473 / 0.0510
+
+--- BAYESIAN PRIMARY ---
+OR 0.410 (95% CrI 0.275 to 0.566)
+tau (median) = 0.301
+Posterior predictive interval for a new trial: 0.162 to 0.930
+
+--- POSTERIOR PROBABILITIES ---
+P(OR<1) = 0.9998
+P(OR<0.75) = 0.9990  [pre-specified]
+P(OR<0.50) = 0.8922
+P(OR>1.25) = 0.0001
+P(ROPE 0.90-1.11) = 0.0001
+
+--- BAYES FACTORS ---
+BF10 reported = 946.161 (bridge sampling)
+BF10 (bridge sampling) = 946.161; percentage error alt 1%, null 1%
+BF10 (Savage-Dickey, logspline) = 747.701  [UNRELIABLE: null in the far tail of the posterior]
+prior density at null = 0.19947
+posterior density at null = 0.00027
+
+--- BF ROBUSTNESS CURVE ---
+prior SD 0.25 -> BF10 79.168 (bridge_sampling)
+prior SD 0.5 -> BF10 934.372 (bridge_sampling)
+prior SD 0.75 -> BF10 1385.655 (bridge_sampling)
+prior SD 1 -> BF10 1390.842 (bridge_sampling)
+prior SD 1.5 -> BF10 1147.039 (bridge_sampling)
+prior SD 2 -> BF10 938.630 (bridge_sampling)
+
+--- PRIOR SENSITIVITY ---
+vague | N(0.00, 2.00^2) | tau turner | OR 0.410 (0.275 to 0.566)  [PRIMARY]
+sceptical | N(0.00, 0.50^2) | tau turner | OR 0.446 (0.324 to 0.612)
+halfcauchy | N(0.00, 2.00^2) | tau halfcauchy | OR 0.411 (0.270 to 0.569)
+enthusiastic | N(-0.70, 0.50^2) | tau turner | OR 0.416 (0.291 to 0.566)
+
+--- LEAVE-ONE-OUT (BNHM) ---
+omit Bambini Manzato et al. 2025 (k=12): OR 0.414 (0.275 to 0.574); key P=0.9990
+omit EMBOLISE (Davies et al. 2024) (k=12): OR 0.412 (0.262 to 0.578); key P=0.9988
+omit EMMA-CAN (Shankar et al. 2026) (k=12): OR 0.463 (0.330 to 0.617); key P=0.9991
+omit EMPROTECT (Shotar et al. 2025) (k=12): OR 0.379 (0.245 to 0.538); key P=0.9991
+omit Lam et al. 2023 (k=12): OR 0.420 (0.286 to 0.578); key P=0.9988
+omit MAGIC-MT (Liu et al. 2024) (k=12): OR 0.379 (0.248 to 0.536); key P=0.9989
+omit MEMBRANE (Kellner et al. 2026) (k=12): OR 0.399 (0.248 to 0.574); key P=0.9986
+omit Ng et al. 2020 (k=12): OR 0.405 (0.268 to 0.556); key P=0.9996
+omit STEM (Fiorella et al. 2024) (k=12): OR 0.426 (0.268 to 0.603); key P=0.9984
+omit Tavakkoli et al. 2025 (Preprint) (k=12): OR 0.417 (0.283 to 0.576); key P=0.9996
+omit Debs et al. 2024 (k=12): OR 0.427 (0.293 to 0.588); key P=0.9992
+omit G-MEMBRANE (Goelz et al. 2026) (k=12): OR 0.396 (0.256 to 0.554); key P=0.9997
+omit OTEMACS (Ng et al. 2026) (k=12): OR 0.391 (0.248 to 0.564); key P=0.9988
+
+--- RoB SENSITIVITY (BNHM) ---
+exclude_high (k=9): OR 0.415 (0.277 to 0.582); key P=0.9981
+low_only (k=7): OR 0.377 (0.209 to 0.605); key P=0.9955
+
+--- END ---

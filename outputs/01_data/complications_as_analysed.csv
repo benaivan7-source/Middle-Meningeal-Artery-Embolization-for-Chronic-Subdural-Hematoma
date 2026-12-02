@@ -1,0 +1,13 @@
+author,event.e,n.e,event.c,n.c,follow_up,Subgroup,anticoag_pct,thickness_mm,definition_class,rob,registry_only,study
+Bambini Manzato et al. 2025,1,33,2,43,3,Liquid,43.4,20.3,composite / intervention-based,Low,FALSE,Bambini Manzato et al. 2025
+EMBOLISE (Davies et al. 2024),3,197,NA,203,3,Liquid,38.5,21.5,composite / intervention-based,Low,FALSE,EMBOLISE (Davies et al. 2024)
+EMMA-CAN (Shankar et al. 2026),3,93,2,93,3,Liquid,38.2,23.3,symptomatic / adjudicated,Low,FALSE,EMMA-CAN (Shankar et al. 2026)
+MAGIC-MT (Liu et al. 2024),3,360,4,362,3,Liquid,7.3,22.6,composite / intervention-based,Low,FALSE,MAGIC-MT (Liu et al. 2024)
+MEMBRANE (Kellner et al. 2026),6,181,NA,190,6,Liquid,NA,22.3,composite / intervention-based,Some concerns,FALSE,MEMBRANE (Kellner et al. 2026)
+Ng et al. 2020,1,21,1,25,3,Particulate,39,NA,symptomatic / adjudicated,High,FALSE,Ng et al. 2020
+Tavakkoli et al. 2025 (Preprint),0,22,1,23,3,Particulate,57.8,21,symptomatic / adjudicated,High,FALSE,Tavakkoli et al. 2025 (Preprint)
+Debs et al. 2024,0,17,NA,18,NA,Liquid,37.1,22,composite / intervention-based,High,FALSE,Debs et al. 2024
+EMPROTECT (Shotar et al. 2025),3,171,4,171,6,Particulate,69.3,22.5,composite / intervention-based,Low,FALSE,EMPROTECT (Shotar et al. 2025)
+Lam et al. 2023,0,16,0,19,3,Liquid,20,21,composite / intervention-based,Low,FALSE,Lam et al. 2023
+OTEMACS (Ng et al. 2026),10,110,9,104,3,Liquid,42.5,32.4,composite / intervention-based,Some concerns,FALSE,OTEMACS (Ng et al. 2026)
+G-MEMBRANE (Goelz et al. 2026),0,26,0,38,3,Mixed,40.6,NA,composite / intervention-based,High,FALSE,G-MEMBRANE (Goelz et al. 2026)
