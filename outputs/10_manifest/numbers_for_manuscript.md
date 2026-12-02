@@ -43,7 +43,7 @@ Leave-one-out range: OR 0.86 to 0.99 (most influential: MAGIC-MT (Liu et al. 202
 Restricted to low risk of bias (k=5): OR 0.91 (0.64-1.37); key P=95.0%
 
 ## Procedure-related complications
-Not pooled. See Supplement Table 7 for component events by trial and arm.
+Not pooled. See Supplement Table 2 for component events by trial and arm.
 
 ## Sampler
 4 chains, 6000 iterations, 2000 warm-up, 16000 post-warm-up draws per model.

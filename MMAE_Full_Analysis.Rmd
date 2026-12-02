@@ -1011,13 +1011,13 @@ run_complications_descriptive <- function(d) {
       `Follow-up (months)` = follow_up,
       `Risk of bias` = rob,
       `Both arms reported` = ifelse(is.na(event.c), "No", "Yes"))
-  write_csv(tbl, file.path(DIRS$compl, "supplement_table_7_components.csv"))
+  write_csv(tbl, file.path(DIRS$compl, "complication_components_by_trial.csv"))
   tbl
 }
 
 compl_tbl <- run_complications_descriptive(DATA[["complications"]])
 knitr::kable(compl_tbl, caption =
-  "Supplement Table 7. Procedure-related complication components by trial and arm. No pooled estimate is presented.")
+  "Supplement Table 2. Procedure-related complication components by trial and arm. No pooled estimate is presented.")
 
 writeLines(c(
   "--- PROCEDURE-RELATED COMPLICATIONS ---",
@@ -1325,7 +1325,7 @@ for (oid in names(RESULTS)) {
 }
 
 lines <- c(lines, "## Procedure-related complications",
-           "Not pooled. See Supplement Table 7 for component events by trial and arm.",
+           "Not pooled. See Supplement Table 2 for component events by trial and arm.",
            "", "## Sampler",
            sprintf("%d chains, %d iterations, %d warm-up, %d post-warm-up draws per model.",
                    MCMC$chains, MCMC$iter, MCMC$warmup,

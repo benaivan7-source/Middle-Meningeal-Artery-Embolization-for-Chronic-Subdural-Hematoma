@@ -94,14 +94,14 @@ Paths, priors, thresholds and sampler settings are named constants in the config
 |---|---|
 | Abstract, Results text, Table 2 | `10_manifest/numbers_for_manuscript.md`, `10_manifest/master_results.csv` |
 | Table 2 absolute effects | `master_results.csv`, model `BNHM_vague`: `control_risk_per_1000`, `MMAE_risk_per_1000`, `absolute_difference_per_1000` |
-| GRADE ratings (Table 2; Supplement Table 6) | `10_manifest/grade_inputs.csv` |
+| GRADE ratings (Table 2; Supplement Table 9) | `10_manifest/grade_inputs.csv` |
 | Figures 2–6 | `08_figures/publication/Figure_2_recur` … `Figure_6_sae` (.pdf, .png); single panels in `panels/` |
-| Supplement Figures 1–3 (funnel plots) | `08_figures/recur_funnel.png`, `08_figures/reop_funnel.png`, `08_figures/mortality_funnel.png` |
-| Supplement Table 2; Supplement Figure 19 | `06_metaregression/exploratory_metaregression_all_priors.csv`; `SFigure_metaregression_recurrence` |
+| Supplement Table 2; Supplement Figure 13 | `07_complications_descriptive/complication_components_by_trial.csv`; `SFigure_complications_components` |
 | Supplement Table 3 | `04_prior_sensitivity/`, `11_supplement_only/`, and the `NNHM_sensitivity` and `frequentist_MH_no_CC` rows of `master_results.csv` |
-| Supplement Table 7; Supplement Figure 20 | `07_complications_descriptive/supplement_table_7_components.csv`; `SFigure_complications_components` |
-| Supplement Table 8; Supplement Figures 4–13 | `05_loo_rob/`, `02_frequentist/*_influence.csv`; `SFigure_LOO_*`, `SFigure_RoB_*` |
-| Supplement Table 9; Supplement Figures 14–18 | `03_bayesian_primary/*_bf_robustness.csv`; `SFigure_BF_robustness_*` |
+| Supplement Table 4; Supplement Figures 1, 5, 7, 10 and 14 (Bayes factor robustness) | `03_bayesian_primary/*_bf_robustness.csv`; `SFigure_BF_robustness_*` |
+| Supplement Table 5; Supplement Figures 2, 6, 8, 11 and 15 (leave-one-out) and 16–20 (risk of bias) | `05_loo_rob/`, `02_frequentist/*_influence.csv`; `SFigure_LOO_*`, `SFigure_RoB_*` |
+| Supplement Table 6; Supplement Figure 4 | `06_metaregression/exploratory_metaregression_all_priors.csv`; `SFigure_metaregression_recurrence` |
+| Supplement Figures 3, 9 and 12 (funnel plots: recurrence, mortality, reoperation) | `08_figures/recur_funnel.png`, `08_figures/mortality_funnel.png`, `08_figures/reop_funnel.png` |
 | Methods: priors, sampler, convergence | `10_manifest/prior_specifications.csv`, `10_manifest/mcmc_diagnostics.csv`, `10_manifest/session_info.txt` |
 
 `08_figures/publication/figure_legends.txt` is drafted by the figure script; the manuscript legends are the reference. In particular, Figure 4B shows unpooled trial odds ratios (Lam 2023 has no deaths and is not estimable), with the pooled posterior from all eleven trials.
@@ -135,7 +135,7 @@ Thirteen trials, including OTEMACS (Ng et al. 2026) and G-MEMBRANE (Goelz et al.
 
 Across the 136 fitted models, R-hat ≤ 1.003, bulk ESS > 3,000 and tail ESS > 3,600, with no divergent transitions (`10_manifest/mcmc_diagnostics.csv`).
 
-Procedure-related complications are reported descriptively (Supplement Table 7).
+Procedure-related complications are reported descriptively (Supplement Table 2).
 
 ## Licence
 

@@ -821,7 +821,7 @@ supp_metareg <- function() {
 }
 
 supp_complications <- function() {
-  r <- read_if(file.path(DIRS$compl, "supplement_table_7_components.csv"))
+  r <- read_if(file.path(DIRS$compl, "complication_components_by_trial.csv"))
   if (is.null(r) || nrow(r) == 0) return(invisible(NULL))
   nm <- names(r)
   pick <- function(pat) { h <- nm[grepl(pat, nm, ignore.case = TRUE)]; if (length(h)) h[1] else NA }
